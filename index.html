@@ -74,7 +74,7 @@ header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:in
 .state{font-size:28px;font-weight:700;line-height:1.1}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ring{width:min(240px,70vw)}}
 </style>
-<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.2</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
+<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.3</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
 <section class="card hero" aria-live="polite">
   <div class="ring">
     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--fast)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -115,7 +115,7 @@ nav.tabs button{flex:none}nav.tabs button[aria-selected=true]{background:var(--i
 .count{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 button.pn{min-width:40px;padding:6px 8px}
-.feel{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;text-align:left}.feelTop{display:flex;align-items:center;gap:14px}.feelTop svg{width:64px;height:64px;flex:none}.feelNum{font-size:28px;font-weight:700;line-height:1.1}.feel input[type=range]{padding:0;min-height:44px;margin-top:6px;accent-color:var(--fast)}.feelEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.feel{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;text-align:left}.feelTop{display:flex;align-items:center;gap:14px}.feelTop svg{width:64px;height:64px;flex:none}.feelNum{font-size:28px;font-weight:700;line-height:1.1}.feel input[type=range]{padding:0;min-height:44px;margin-top:6px;accent-color:var(--fast);touch-action:pan-y}.feelEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 #undoBar{position:fixed;left:12px;right:12px;bottom:14px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-size:16px;box-shadow:0 4px 18px #0005}#undoBar[hidden]{display:none}#undoBar button{background:var(--fast);color:light-dark(#fff,#062028);border:0;font-weight:700;min-height:44px}
 .chip.off{opacity:.55;cursor:default}.linkb{background:none;border:0;color:var(--fast);text-decoration:underline;padding:6px 4px;min-height:44px;font-size:15px}
 .slotc{padding:0;border:0;background:none}.slottag{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:17px;font-weight:700;min-height:52px;border-radius:14px}.slottag.late{border-color:var(--warn);color:var(--warn);background:var(--warnbg)}
@@ -334,7 +334,7 @@ const skey=n=>String(n||'').trim().toLowerCase();
 const fmtWD=n=>{if(n<=0)return 'none left';const w=Math.floor(n/7),r=n%7;return (w?pl(w,'week'):'')+(w&&r?', ':'')+(r?pl(r,'day'):'')};
 const unitsOf=i=>{if(i.units!=null&&i.units!=='')return Number(i.units)||0;const m=String(i.dose||'').match(/\d+(\.\d+)?/);return m?Number(m[0]):1};
 const SEED=null;
-const FB_EMAIL="",APP_VER="Alpha 0.2";
+const FB_EMAIL="",APP_VER="Alpha 0.3";
 function feedbackLink(){const b='Version: '+APP_VER+'\nPhone and browser: '+navigator.userAgent+'\n\nWhat happened:\n\n\nWhat I expected:\n\n\nAnything else:\n';return 'mailto:'+FB_EMAIL+'?subject='+encodeURIComponent('DayTide '+APP_VER+' feedback')+'&body='+encodeURIComponent(b)}
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 const FORM={"url": "https://docs.google.com/forms/d/e/1FAIpQLSdse8UzYUZqjsLLuoIcdPKz311eExKrrOccAhCbbmAr0KeSfg/formResponse", "what": "entry.1670362115", "expect": "entry.510682120", "ease": "entry.1860133519", "contact": "entry.1707411432", "version": "entry.1823364455", "device": "entry.1675240127"};
@@ -471,8 +471,8 @@ function unusedList(){const ks=Object.keys(S.days).sort();if(!ks.length)return [
 function upcomingTrip(){const t=today();return S.trips.filter(x=>x.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0]||null}
 
 /* ---------- banners on Today ---------- */
-const APP_BUILD='0.2';
-const NEWS=['A weekly reminder to save a backup, with one Save now button.','Text size: Normal, Large or Extra large, in Set up.','Report: Print or save as PDF, with your mood and pain charts, ready for your GP.','A privacy page, explaining that your data stays on your phone.','Clearer labels for screen readers.'];
+const APP_BUILD='0.3';
+const NEWS=['Mood and pain sliders no longer save by accident. Move the slider, then tap Save. If you don\'t, it goes back after 10 seconds.','Also in 0.2: weekly backup reminder, text size, Print or save as PDF for your GP, a privacy page and clearer screen-reader labels.'];
 function renderNews(){const el=$('newsBox');if(!el)return;if(!S.settings.onboarded){S.settings.seenBuild=APP_BUILD;el.innerHTML='';return}
   if(S.settings.seenBuild===APP_BUILD){el.innerHTML='';return}
   el.innerHTML='<div class="card" role="status" style="border-color:var(--fast)"><b>What\'s new in DayTide</b><ul style="margin:6px 0 0;padding-left:20px">'+NEWS.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="row" style="margin-top:8px"><button class="pri" data-act="newsOk">Got it</button></div></div>'}
@@ -703,6 +703,11 @@ function faceSVG(kind,v){const t=Math.max(0,Math.min(10,v))/10,ink='#2C2C2C';let
 let slotOv={};
 function slotOpen(k,left,groups){if(k in slotOv)return slotOv[k];if(k!=='prebreakfast'&&k!=='breakfast')return false;if(!left)return false;const L=groups.find(x=>x[0]==='lunch');const lt=L?mins(L[2]):12*60;return nowMin()<lt}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){slotOv={}}else{renderDoses()}});
+let pendF={};
+const FEELN={mood:'mood',pain:'pain'};
+function feelPend(k,v){pendF[k]=v;$(k+'Face').innerHTML=faceSVG(k,v);$(k+'Num').textContent=v;$(k+'Saved').innerHTML='<button class="pri" data-fsave="'+k+'">Save '+FEELN[k]+' '+v+'</button> <button data-fcancel="'+k+'">Cancel</button>';clearTimeout(window['_pf'+k]);window['_pf'+k]=setTimeout(()=>feelCancel(k),10000)}
+function feelCancel(k){if(pendF[k]==null)return;delete pendF[k];clearTimeout(window['_pf'+k]);$(k+'Saved').textContent='';renderMood()}
+function feelSave(k){const v=pendF[k];if(v==null)return;delete pendF[k];clearTimeout(window['_pf'+k]);const d=day(),L=logOf(d,k);L.push({t:nowHM(),v});L.sort((a,b)=>a.t<b.t?-1:1);save();renderMood();$(k+'Saved').textContent='Saved '+v+' at '+nowHM();clearTimeout(window['_sv'+k]);window['_sv'+k]=setTimeout(()=>{$(k+'Saved').textContent=''},4000)}
 let editLog=null,undoA=null,undoT=null,editPG=null;
 function setUndo(a,msg){undoA=a;clearTimeout(undoT);const b=$('undoBar');if(!b)return;$('undoMsg').textContent='Recorded: '+msg;b.hidden=false;undoT=setTimeout(()=>{undoA=null;b.hidden=true},10000)}
 function doUndo(){const a=undoA,d=day();undoA=null;clearTimeout(undoT);$('undoBar').hidden=true;if(!a)return;
@@ -715,7 +720,7 @@ function stripCount(p){const S1=$(p+'Strips'),P1=$(p+'Per'),L1=$(p+'Loose');if(!
 function stripShow(p){const el=$(p+'Tot');if(!el)return;const n=Number($(p+'Strips').value)||0,per=Number($(p+'Per').value)||0,lo=Number($(p+'Loose').value)||0,t=stripCount(p);el.textContent=t==null?(n&&!per?'How many in each strip?':''):(n?n+' × '+per:'')+(lo?(n?' + ':'')+lo+' loose':'')+' = '+t+' tablets'}
 function renderMood(){const d=day();
   for(const k of ['mood','pain']){const L=logOf(d,k),r=$(k+'R');
-    if(document.activeElement!==r){const last=L.length?L[L.length-1].v:(k==='mood'?5:0);r.value=last}
+    if(document.activeElement!==r&&!(pendF[k]!=null)){const last=L.length?L[L.length-1].v:(k==='mood'?5:0);r.value=last}
     $(k+'Face').innerHTML=faceSVG(k,Number(r.value));$(k+'Num').textContent=Math.round(Number(r.value));
     if(!L.length){$(k+'Sum').textContent=k==='mood'?'No mood scores yet today. Slide or tap to log one.':'No pain scores yet today. Slide or tap to log one.';$(k+'List').innerHTML='';continue}
     const ex=k==='pain'?L.reduce((a,x)=>x.v>a.v?x:a,L[0]):L.reduce((a,x)=>x.v<a.v?x:a,L[0]),av=L.reduce((a,x)=>a+x.v,0)/L.length;
@@ -774,6 +779,8 @@ document.addEventListener('click',e=>{
   if(ds.pg){const [pid,t]=ds.pg.split('|');editPG={pid,t};renderDoses();return}
   if(ds.pgcancel){editPG=null;renderDoses();return}
   if(ds.pgsave||ds.pgdel){const [pid,t]=(ds.pgsave||ds.pgdel).split('|'),p=S.prn.find(x=>x.id===pid),L=d.prn[pid]||[];const old=L.filter(x=>x===t).length,nt=ds.pgdel?t:($('pgT').value||t),nn=ds.pgdel?0:Number($('pgN').value)||0;d.prn[pid]=L.filter(x=>x!==t).concat(Array(nn).fill(nt)).sort();if(p)adjStock(p.name,old-nn);editPG=null;save();renderDoses();renderStock();return}
+  if(ds.fsave){feelSave(ds.fsave);return}
+  if(ds.fcancel){feelCancel(ds.fcancel);return}
   if(ds.qclear){qSel=null;renderCharts();return}
   if(ds.condel!=null){S.conditions.splice(Number(ds.condel),1);save();renderSetup();return}
   if(ds.unprn){const a=d.prn[ds.unprn]||[];if(a.length){a.pop();const p=S.prn.find(x=>x.id===ds.unprn);if(p)adjStock(p.name,1)}save();renderDoses();renderStock();return}
@@ -842,7 +849,7 @@ document.addEventListener('change',e=>{
   if(t.id==='firstMeal'&&t.value){let sh=mins(t.value)-mins(S.settings.wake);if(sh>720)sh-=1440;if(sh<-720)sh+=1440;d.shift=sh;d.wakeAt=mins(t.value);d.wakeSrc='user';save();renderAll();return}
   if(t.id==='textSel'){S.settings.textSize=t.value;save();applyText();return}
   if(t.id==='themeSel'){S.settings.theme=t.value;save();applyTheme();renderCharts();return}
-  if(t.id==='moodR'||t.id==='painR'){const k=t.id.slice(0,4),v=Math.round(Number(t.value));t.value=v;const L=logOf(d,k);L.push({t:nowHM(),v});L.sort((a,b)=>a.t<b.t?-1:1);t.blur();save();renderMood();$(k+'Saved').textContent='Saved '+v+' at '+nowHM();clearTimeout(window['_sv'+k]);window['_sv'+k]=setTimeout(()=>{$(k+'Saved').textContent=''},4000);return}
+  if(t.id==='moodR'||t.id==='painR'){const k=t.id.slice(0,4),v=Math.round(Number(t.value));t.value=v;feelPend(k,v);return}
   if(t.id==='sCountry'){S.settings.country=t.value;S.settings.lang=(COUNTRIES[t.value]||COUNTRIES.GB).lang;save();renderAll();return}
   if(t.id==='sLang'){S.settings.lang=t.value;save();renderAll();return}
   if(t.id==='mnB'||t.id==='mnL'||t.id==='mnT'){$(t.id+'o').hidden=t.value!=='other';return}
