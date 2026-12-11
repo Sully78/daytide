@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DayTide</title>
+<meta name="theme-color" content="#0b6f86">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="A free daily tracker for an eating window, medicines, supplements, drinks, stock and weight. Users add their own medicines and times, tick doses off, count as-needed doses against limits, track dosette and box stock, plan trips and log their weight. Calm, high-contrast layout with a large fasting ring, like a digital pill organiser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, clear, clinical but warm; built for tired eyes and dyslexic readers
+   IDEA a pill organiser: compartments by time of day, each one ticked shut
+   PICTURE a large ring showing the fast or the eating window, live
+   COLOUR white ground, slate ink, teal for fasting, orange for eating, green ticks, red for stop
+   TYPE Atkinson Hyperlegible throughout; LAYOUT one column, ring first, tabs below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0e1316);--card:light-dark(#fff,#172025);--ink:light-dark(#15212b,#e7eef1);--mute:light-dark(#566470,#9bacb6);--line:light-dark(#dbe2e7,#2a363d);--fast:light-dark(#0b6f86,#4cc3e0);--eat:light-dark(#c4450c,#ff9257);--ok:light-dark(#1d7a4b,#5fd894);--warn:light-dark(#9a5b00,#ffc163);--warnbg:light-dark(#fff4dd,#33280f);--red:light-dark(#a3201a,#ffb4ab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+h1,h2,h3{line-height:1.1;margin:0}h2{font-size:24px}h3{font-size:18px}
+.mute{color:var(--mute)}.small{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--fast);border-color:var(--fast);color:light-dark(#fff,#062028)}
+button.danger{background:light-dark(#b3261e,#ff6b5e);border-color:light-dark(#b3261e,#ff6b5e);color:light-dark(#fff,#2a0000)}
+button.chip{min-height:40px;padding:6px 12px;font-size:15px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--fast);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+input.cb,.cbl input{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.redbox{background:light-dark(#fdecea,#3b1512);color:var(--red);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px;font-weight:700}
+.warnbox{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}
+.panel{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#onboard{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 94%,transparent);z-index:20;overflow:auto;padding:max(4vw,14px)}
+#onboard .card{max-width:560px;margin:8vh auto 0}
+#obBody p{margin:10px 0 0}
+</style>
+<div id="onboard" hidden><div class="card"><div id="obBody"></div></div></div>
+
+<style>
+#emerg{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+#emText{white-space:pre-wrap;font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;background:var(--card);border:3px solid var(--red);border-radius:18px;padding:18px;margin:14px 0 0}
+</style>
+<section id="emerg" hidden>
+  <div class="row" style="justify-content:space-between;margin-top:0"><h1 style="color:var(--red)">Emergency card</h1><button data-act="emClose">Close</button></div>
+  <p class="mute small" style="margin:6px 0 0">Show this to a paramedic, a hospital or a carer. It updates from your medicine list. Edit your details in Set up.</p>
+  <pre id="emText"></pre>
+  <div class="row"><button class="pri" data-act="emCopy">Copy</button><span id="emMsg" class="mute small"></span></div>
+</section>
+
+<div class="wrap" id="appMain">
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:inline-block}.wm svg{position:absolute;left:0;bottom:-7px;width:100%;height:7px}
+.emBtn{border-color:var(--red);color:var(--red)}
+.hero{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:center}
+.ring{position:relative;aspect-ratio:1}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.clock{font-size:clamp(28px,7vw,38px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.state{font-size:28px;font-weight:700;line-height:1.1}
+@media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ring{width:min(240px,70vw)}}
+</style>
+<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.1</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
+<section class="card hero" aria-live="polite">
+  <div class="ring">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--fast)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+    <div class="mid"><div class="clock" id="clock">--:--:--</div><div class="mute small" id="clockSub"></div></div>
+  </div>
+  <div>
+    <div class="state" id="state">Loading</div>
+    <p class="mute" id="windowLine" style="margin:6px 0 0"></p>
+    <p class="small" id="fastAvg" style="margin:6px 0 0"></p>
+    <p id="doseLine" style="margin:10px 0 0;font-weight:700"></p>
+    <div class="row" style="margin-top:12px"><label style="flex:1 1 160px">Woke up today at<input type="time" id="firstMeal"></label><button data-act="resetShift" id="shiftBtn" style="align-self:flex-end">Usual time</button></div>
+    <p class="mute small" id="shiftNote" style="margin:6px 0 0"></p>
+    <div class="feel"><div class="feelTop"><svg id="moodFace" viewBox="0 0 100 100" aria-hidden="true"></svg><div><b>Mood right now</b><div class="feelNum" id="moodNum">5</div></div></div>
+      <input type="range" id="moodR" min="0" max="10" step="0.01" aria-label="Mood, 0 very low to 10 very good">
+      <div class="feelEnds"><span>0 very low</span><span>10 very good</span></div>
+      <div class="small" id="moodSaved" style="color:var(--ok);min-height:20px"></div>
+      <p class="small" id="moodSum" style="margin:0"></p><div class="row" id="moodList" style="margin-top:4px"></div></div>
+    <div class="feel"><div class="feelTop"><svg id="painFace" viewBox="0 0 100 100" aria-hidden="true"></svg><div><b>Pain right now</b><div class="feelNum" id="painNum">5</div></div></div>
+      <input type="range" id="painR" min="0" max="10" step="0.01" aria-label="Pain, 0 no pain to 10 worst pain">
+      <div class="feelEnds"><span>0 no pain</span><span>10 worst pain</span></div>
+      <div class="small" id="painSaved" style="color:var(--ok);min-height:20px"></div>
+      <p class="small" id="painSum" style="margin:0"></p><div class="row" id="painList" style="margin-top:4px"></div></div>
+    <div id="wakeTip" class="warnbox" hidden><span id="wakeTipText"></span><div class="row"><button data-act="acceptWake">Yes, update</button><button data-act="dismissWake">Not now</button></div></div>
+  </div>
+</section>
+
+<style>
+nav.tabs{display:flex;gap:8px;margin-top:16px;overflow-x:auto;padding-bottom:4px}
+nav.tabs button{flex:none}nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slot{margin-top:18px}.slot h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer}
+.item input{width:24px;min-height:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--ok)}
+.item.done{border-color:var(--ok)}.item.done .nm{text-decoration:line-through;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin:4px 6px 0 0;color:var(--mute)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.food{border-color:var(--eat);color:var(--eat)}.tag.bad{border-color:var(--warn);color:var(--warn);background:var(--warnbg)}
+.note{display:block;font-size:14px;color:var(--warn);font-weight:700;margin-top:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.count{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button.pn{min-width:40px;padding:6px 8px}
+.feel{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;text-align:left}.feelTop{display:flex;align-items:center;gap:14px}.feelTop svg{width:64px;height:64px;flex:none}.feelNum{font-size:28px;font-weight:700;line-height:1.1}.feel input[type=range]{padding:0;min-height:44px;margin-top:6px;accent-color:var(--fast)}.feelEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+#undoBar{position:fixed;left:12px;right:12px;bottom:14px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-size:16px;box-shadow:0 4px 18px #0005}#undoBar[hidden]{display:none}#undoBar button{background:var(--fast);color:light-dark(#fff,#062028);border:0;font-weight:700;min-height:44px}
+.chip.off{opacity:.55;cursor:default}.linkb{background:none;border:0;color:var(--fast);text-decoration:underline;padding:6px 4px;min-height:44px;font-size:15px}
+.slotc{padding:0;border:0;background:none}.slottag{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:17px;font-weight:700;min-height:52px;border-radius:14px}.slottag.late{border-color:var(--warn);color:var(--warn);background:var(--warnbg)}
+.alphaTag + a,#fbOpenBtn~a{color:var(--fast);font-weight:700}.alphaTag{background:var(--warnbg);color:var(--warn);font-weight:700;border-radius:999px;padding:2px 10px}
+#fbPanel{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:flex-end;justify-content:center}#fbPanel[hidden]{display:none}.fbBox{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;box-sizing:border-box}.fbBox textarea,.fbBox input{width:100%;box-sizing:border-box;margin-top:4px}
+.empty{padding:16px;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
+</style>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="doses" aria-selected="true">Today</button>
+  <button role="tab" data-tab="drinks">Drinks</button>
+  <button role="tab" data-tab="stock">Stock</button>
+  <button role="tab" data-tab="weight">Weight</button>
+  <button role="tab" data-tab="trips">Trips</button>
+  <button role="tab" data-tab="report">Report</button>
+  <button role="tab" data-tab="setup">Set up</button>
+</nav>
+
+<section id="tab-doses" class="card">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Today's doses</h2><span class="mute" id="doseCount"></span></div>
+  <div class="row"><button data-act="speak">Read out what's due</button><span id="speakMsg" class="mute small"></span></div>
+  <div id="banners"></div>
+  <div id="slots"></div>
+  <h2 style="margin-top:28px">When needed</h2>
+  <label class="row cbl" id="flareRow" style="cursor:pointer"><input type="checkbox" id="flare"> <span>Flare day <span class="mute small">(uses flare limits set in Set up)</span></span></label>
+  <div id="prnList" class="grid2"></div>
+  <label class="row cbl" style="cursor:pointer;margin-top:22px"><input type="checkbox" id="awayT"> <span>Medicines given elsewhere today <span class="mute small">(hospital or away)</span></span></label>
+</section>
+
+<section id="tab-drinks" class="card" hidden>
+  <h2>Drinks today</h2>
+  <div id="drinkTotal" style="margin-top:8px"></div>
+  <p class="mute small" id="cafLine" style="margin:6px 0 0"></p>
+  <div class="grid2" id="drinkList"></div>
+  <div id="drinkLog"></div>
+  <div id="cafWarn"></div>
+  <details style="margin-top:16px"><summary>Your cup and glass sizes (ml)</summary>
+    <div class="grid2"><label>Glass<input type="number" id="sz_glass" min="1" max="2000"></label><label>Cup<input type="number" id="sz_cup" min="1" max="2000"></label><label>Mug<input type="number" id="sz_mug" min="1" max="2000"></label><label>Large mug<input type="number" id="sz_large" min="1" max="2000"></label></div>
+    <p class="mute small">Tip: fill each with water and pour it into a measuring jug. A UK pint is 568 ml.</p>
+  </details>
+</section>
+
+<section id="tab-stock" class="card" hidden>
+  <h2>Stock</h2>
+  <p class="mute small" style="margin:6px 0 12px">Counts go down as you tick doses. You'll be warned when to reorder.</p>
+  <div id="stockBody"></div>
+</section>
+
+<section id="tab-weight" class="card" hidden>
+  <h2>Weight</h2>
+  <div class="row"><input id="wKg" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="Weight in kg" style="max-width:170px"><span id="wStL" hidden style="display:contents"><input id="wSt" type="number" min="1" max="60" placeholder="Stone" style="max-width:110px"><input id="wLb" type="number" min="0" max="13.9" step="0.1" placeholder="Pounds" style="max-width:110px"></span><input id="wDate" type="date" style="max-width:190px"><button class="pri" data-act="addW">Add</button></div>
+  <div id="wSummary"></div>
+  <div id="wList"></div>
+</section>
+
+<section id="tab-trips" class="card" hidden>
+  <h2>Trips</h2>
+  <p class="mute small" style="margin:6px 0 0">Add a trip and DayTide works out what to pack and what to do before you go.</p>
+  <div class="grid2"><label>Leave<input type="date" id="tFrom"></label><label>Come back<input type="date" id="tTo"></label><label>Where (optional)<input id="tWhere" placeholder="e.g. Spain"></label></div>
+  <div class="row"><button class="pri" data-act="addTrip">Add trip</button><span id="tMsg" class="small" style="color:var(--red)"></span></div>
+  <div id="tripList"></div>
+  <div id="tripPlan"></div>
+</section>
+
+<section id="tab-report" class="card" hidden>
+  <h2>Report for your doctor</h2>
+  <p class="mute" style="margin:6px 0 0">A plain summary to show or send at your appointment.</p>
+  <div class="row"><label style="flex:1 1 180px">Period<select id="rDays"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label><button class="pri" data-act="copyReport" style="align-self:flex-end">Copy report</button></div>
+  <p id="rMsg" class="mute small" style="margin:6px 0 0"></p>
+  <div id="charts" style="margin-top:14px"></div>
+  <pre id="report" style="white-space:pre-wrap;font:15px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px"></pre>
+</section>
+
+<section id="tab-setup" class="card" hidden>
+  <h2>Country and language</h2>
+  <div class="grid2">
+    <label>Country<select id="sCountry"></select></label>
+    <label>Language<select id="sLang"></select></label>
+  </div>
+  <p class="mute small" style="margin:6px 0 0">Language follows your country, and you can change it. More languages, including Hindi, are planned.</p>
+  <div class="grid2">
+    <label>Breakfast is called<select id="mnB"></select><input id="mnBo" placeholder="Type a name" hidden style="margin-top:6px"></label>
+    <label>Midday meal is called<select id="mnL"></select><input id="mnLo" placeholder="Type a name" hidden style="margin-top:6px"></label>
+    <label>Evening meal is called<select id="mnT"></select><input id="mnTo" placeholder="Type a name" hidden style="margin-top:6px"></label>
+    <label>Show weight in<select id="wUnit"><option value="kg">Kilograms</option><option value="st">Stones and pounds</option></select></label>
+  </div>
+  <label style="display:block;margin-top:10px">Colours<select id="themeSel"><option value="auto">Match my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="fastOn"> Track fasting <span class="mute small">(turn off to track medicines only)</span></label>
+  <div class="row"><button class="pri" data-act="saveLocale">Save</button><span id="locMsg" class="mute small"></span></div>
+
+  <h2 style="margin-top:28px">Your routine</h2>
+  <div class="grid2">
+    <span id="fastFields" style="display:contents"><label>Eating starts<input type="time" id="sStart"></label>
+    <label>Eating ends<input type="time" id="sEnd"></label></span>
+    <label>Usual wake-up time<input type="time" id="sWk"></label>
+    <label>Breakfast<input type="time" id="sBf"></label>
+    <label>Midday meal<input type="time" id="sLu"></label>
+    <label>Evening meal<input type="time" id="sTe"></label>
+    <label>Bedtime<input type="time" id="sBed"></label>
+    <label>Caffeine cut-off (hours before bed)<input type="number" id="sCaf" min="0" max="12" step="0.5"></label>
+    <label>Height in cm (for BMI)<input type="number" id="sHt" min="100" max="250" inputmode="numeric"></label>
+  </div>
+  <div class="row"><button class="pri" data-act="saveSet">Save routine</button><span id="setMsg" class="mute small"></span></div>
+
+  <h2 style="margin-top:28px">Reminders</h2>
+  <p class="mute small" style="margin:6px 0 0">Add daily medicine reminders, and your dosette collection day, to your phone's calendar.</p>
+  <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="icsDrinks"> Also remind me to drink every 2 hours</label>
+  <div class="row"><button class="pri" data-act="ics">Add to my calendar</button></div>
+  <p id="icsMsg" class="mute small" style="margin:6px 0 0"></p>
+
+  <h2 style="margin-top:28px">Regular medicines and supplements</h2>
+  <div id="itemEd"></div>
+  <form id="itemForm" class="card" style="background:var(--bg)">
+    <h3 id="itemFormTitle">Add an item</h3>
+    <div class="grid2">
+      <label>Name<input id="iName" required placeholder="e.g. Vitamin D"></label>
+      <label>Dose<input id="iDose" placeholder="e.g. 1 tablet"></label>
+      <label>When<select id="iWhen"><option value="prebreakfast">On waking, before breakfast</option><option value="breakfast">With breakfast</option><option value="prelunch">Before lunch</option><option value="lunch">With lunch</option><option value="pretea">Before tea</option><option value="tea">With tea</option><option value="bed">Bedtime</option><option value="custom">Set a time</option></select></label>
+      <label id="iTimeL" hidden>Time<input id="iTime" type="time"></label>
+      <label>Units each time<input id="iUnits" type="number" min="0" max="50" step="1" placeholder="e.g. 2"></label>
+      <label>Type<select id="iKind"><option value="med">Medicine</option><option value="supp">Supplement</option><option value="inh">Inhaler or spray</option></select></label>
+      <label>Label note (optional)<input id="iNotes" placeholder="e.g. No grapefruit juice"></label>
+      <label>Changed by (optional)<input id="iWho" placeholder="e.g. GP, neurologist"></label>
+    </div>
+    <label class="row cbl" id="iFoodL" hidden style="cursor:pointer"><input type="checkbox" id="iFood"> Take with food</label>
+    <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="iDos"> In my dosette box</label>
+    <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="iCd"> Controlled drug <span class="mute small">(for travel letters)</span></label>
+    <div class="row"><button class="pri" type="submit">Save item</button><button type="button" data-act="cancelItem">Clear</button></div>
+  </form>
+
+  <h2 style="margin-top:28px">When-needed medicines</h2>
+  <div id="prnEd"></div>
+  <form id="prnForm" class="card" style="background:var(--bg)">
+    <h3 id="prnFormTitle">Add a when-needed medicine</h3>
+    <div class="grid2">
+      <label>Name<input id="pName" required placeholder="e.g. Paracetamol 500 mg"></label>
+      <label>Each dose<input id="pDose" placeholder="e.g. 1 capsule"></label>
+      <label>Daily limit (0 = none)<input id="pMax" type="number" min="0" max="50" required></label>
+      <label>Flare-day limit (optional)<input id="pFlare" type="number" min="0" max="50"></label>
+      <label>Usually take per day (for stock)<input id="pUsual" type="number" min="0" max="50"></label>
+      <label>Most days a month (optional)<input id="pMonth" type="number" min="0" max="31"></label>
+      <label>Hours between doses (optional)<input id="pGap" type="number" min="0" max="48" step="0.5"></label>
+      <label>Most at one time (optional)<input id="pPer" type="number" min="0" max="20"></label>
+      <label>Label note (optional)<input id="pNotes" placeholder="e.g. No alcohol"></label>
+      <label>Changed by (optional)<input id="pWho" placeholder="e.g. GP"></label>
+    </div>
+    <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="pCd"> Controlled drug <span class="mute small">(for travel letters)</span></label>
+    <p class="mute small" style="margin:8px 0 0">Use the limits on your prescription label or your prescriber's plan.</p>
+    <div class="row"><button class="pri" type="submit">Save</button><button type="button" data-act="cancelPrn">Clear</button></div>
+  </form>
+
+  <h2 style="margin-top:28px">Medicine changes</h2>
+  <div id="logList"></div>
+
+  <h2 style="margin-top:28px">My conditions</h2>
+  <p class="mute small" style="margin:6px 0 0">Shown on your emergency card and at the top of your GP report.</p>
+  <div id="condList"></div>
+  <div class="row"><input id="condIn" placeholder="e.g. Asthma" style="flex:1 1 200px"><button class="pri" data-act="addCond">Add</button></div>
+
+  <h2 style="margin-top:28px">Emergency card details</h2>
+  <div class="grid2">
+    <label>Name<input id="em_name"></label>
+    <label>Date of birth (optional)<input id="em_dob"></label>
+        <label>Allergies and intolerances<textarea id="em_allergies" rows="2"></textarea></label>
+    <label>Devices and aids<textarea id="em_devices" rows="2"></textarea></label>
+    <label>GP surgery<input id="em_gp"></label>
+    <label>Pharmacy<input id="em_pharmacy"></label>
+    <label>Next of kin<input id="em_nok" placeholder="Name and phone"></label>
+    <label>Other notes<textarea id="em_notes" rows="2"></textarea></label>
+  </div>
+  <div class="row"><button class="pri" data-act="saveEm">Save details</button><span id="emSaved" class="mute small"></span></div>
+
+  <h2 style="margin-top:28px">Backup</h2>
+  <p class="mute" style="margin:6px 0 0">Your data stays on this phone only. Save a backup now and then. Choose Google Drive, OneDrive, iCloud Drive, Dropbox or any other app from your phone's share menu.</p>
+  <div class="row"><button class="pri" data-act="saveFile">Save backup file</button><button data-act="copyOut">Copy backup as text</button></div>
+  <p id="copyMsg" class="mute small" style="margin:6px 0 0"></p>
+  <label style="display:block;margin-top:10px">Restore from a backup file<input type="file" id="fileIn" accept=".json,application/json,text/plain"></label>
+  <textarea id="ioBox" rows="5" placeholder="Paste a backup here to load it" style="margin-top:10px"></textarea>
+  <div class="row"><button data-act="loadIn" id="loadBtn">Load pasted backup</button><button data-act="wipe" id="wipeBtn">Clear all data</button></div>
+  <p id="ioMsg" class="small"></p>
+</section>
+
+<p class="mute small" style="margin-top:24px">DayTide is a reminder and record tool, not medical advice. Always follow your prescription labels and your doctor or pharmacist.</p>
+</div>
+
+<script>
+{
+const KEY='fasttrack_v2';
+const pad=n=>String(n).padStart(2,'0');
+const dKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dKey(new Date());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=id=>document.getElementById(id);
+const mins=t=>{const[h,m]=String(t||'0:0').split(':').map(Number);return(h||0)*60+(m||0)};
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const dur=s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const hrs=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+r+' min':''):r+' min'};
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
+const nowHM=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
+const addDays=(k,n)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return dKey(d)};
+const diffDays=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const fmtD=k=>new Date(k+'T12:00').toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'});
+const fmtDS=k=>new Date(k+'T12:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'});
+const LOC=()=>(typeof S!=='undefined'&&S&&S.settings&&S.settings.lang)||'en-GB';
+const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const COUNTRIES={GB:{n:'United Kingdom',em:'999',lang:'en-GB'},IE:{n:'Ireland',em:'112 or 999',lang:'en-IE'},US:{n:'United States',em:'911',lang:'en-US'},CA:{n:'Canada',em:'911',lang:'en-CA'},AU:{n:'Australia',em:'000',lang:'en-AU'},NZ:{n:'New Zealand',em:'111',lang:'en-NZ'},IN:{n:'India',em:'112',lang:'en-IN'},EU:{n:'Other country in Europe',em:'112',lang:'en-GB'},XX:{n:'Another country',em:'your local emergency number',lang:'en-GB'}};
+const LANGS=[['en-GB','English (UK)'],['en-US','English (US)'],['en-AU','English (Australia)'],['en-IN','English (India)'],['en-IE','English (Ireland)'],['en-CA','English (Canada)'],['en-NZ','English (New Zealand)']];
+const ctry=()=>COUNTRIES[S.settings.country]||COUNTRIES.GB;
+const skey=n=>String(n||'').trim().toLowerCase();
+const fmtWD=n=>{if(n<=0)return 'none left';const w=Math.floor(n/7),r=n%7;return (w?pl(w,'week'):'')+(w&&r?', ':'')+(r?pl(r,'day'):'')};
+const unitsOf=i=>{if(i.units!=null&&i.units!=='')return Number(i.units)||0;const m=String(i.dose||'').match(/\d+(\.\d+)?/);return m?Number(m[0]):1};
+const SEED=null;
+const FB_EMAIL="",APP_VER="Alpha 0.1";
+function feedbackLink(){const b='Version: '+APP_VER+'\nPhone and browser: '+navigator.userAgent+'\n\nWhat happened:\n\n\nWhat I expected:\n\n\nAnything else:\n';return 'mailto:'+FB_EMAIL+'?subject='+encodeURIComponent('DayTide '+APP_VER+' feedback')+'&body='+encodeURIComponent(b)}
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+const FORM={"url": "https://docs.google.com/forms/d/e/1FAIpQLSdse8UzYUZqjsLLuoIcdPKz311eExKrrOccAhCbbmAr0KeSfg/formResponse", "what": "entry.1670362115", "expect": "entry.510682120", "ease": "entry.1860133519", "contact": "entry.1707411432", "version": "entry.1823364455", "device": "entry.1675240127"};
+function fbQ(){try{return JSON.parse(localStorage.getItem('daytide_fbq')||'[]')}catch(e){return[]}}
+function fbSetQ(q){try{localStorage.setItem('daytide_fbq',JSON.stringify(q))}catch(e){}}
+async function fbFlush(){if(!FORM.url||!navigator.onLine)return;let q=fbQ();while(q.length){const f=q[0],b=new URLSearchParams();for(const k of ['what','expect','ease','contact','version','device'])if(FORM[k])b.append(FORM[k],f[k]||'');try{await fetch(FORM.url,{method:'POST',mode:'no-cors',body:b})}catch(e){return}q.shift();fbSetQ(q)}}
+window.addEventListener('online',fbFlush);setTimeout(fbFlush,3000);
+function fbOpen(){const P=$('fbPanel');P.hidden=false;$('fbMsg').textContent='';$('fbEase').querySelectorAll('button').forEach(x=>x.classList.remove('pri'));P.dataset.ease='';$('fbEmail').hidden=!FB_EMAIL;setTimeout(()=>$('fbWhat').focus(),50)}
+function fbSend(){const what=$('fbWhat').value.trim(),expect=$('fbExpect').value.trim();if(!what&&!expect){$('fbMsg').textContent='Please tell us what happened, or your idea.';return}
+  const f={what,expect,ease:$('fbPanel').dataset.ease||'',contact:$('fbContact').value.trim(),version:APP_VER,device:navigator.userAgent};
+  
+  const q=fbQ();q.push(f);fbSetQ(q);$('fbWhat').value='';$('fbExpect').value='';$('fbContact').value='';
+  $('fbMsg').textContent=navigator.onLine?'Thank you. Your feedback has been sent.':'Thank you. You\'re offline, so it will send when you\'re back online.';fbFlush();setTimeout(()=>{$('fbPanel').hidden=true},2500)}
+document.addEventListener('click',e=>{const t=e.target;if(t.closest('#fbOpenBtn')){e.preventDefault();fbOpen();return}if(t.closest('#fbClose')){$('fbPanel').hidden=true;return}if(t.closest('#fbSend')){fbSend();return}const ez=t.closest('[data-ease]');if(ez){$('fbPanel').dataset.ease=ez.dataset.ease;$('fbEase').querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===ez));return}if(t.closest('#fbEmail')){t.closest('#fbEmail').href=feedbackLink()}},true);
+
+const blank=()=>({v:3,mig1:1,mig2:1,mig3:1,mig4:1,mig5:1,mig6:1,mig7:1,mig8:1,mig9:1,mig10:1,mig11:1,settings:{eatStart:'08:00',eatEnd:'18:00',bed:'22:00',cafHrs:5,height:'',wake:'07:30',breakfast:'08:00',lunch:'12:30',tea:'17:30',reorderDays:10,sizes:{glass:250,cup:200,mug:300,large:570},onboarded:false,country:'GB',lang:'en-GB',fasting:true,meals:{breakfast:'Breakfast',lunch:'Lunch',tea:'Tea'},wUnit:'kg'},items:[],prn:[],days:{},weights:[],stock:{},dos:{on:false,days:null,asOf:null,cycle:28,startDay:1,collectDay:1,lastCollect:null},log:[],trips:[],conditions:[],emergency:{name:'',dob:'',conditions:'',allergies:'',devices:'',gp:'',pharmacy:'',nok:'',notes:''}});
+
+function fix(o){const b=blank();o=Object.assign(b,o||{});o.settings=Object.assign(blank().settings,o.settings||{});o.settings.sizes=Object.assign(blank().settings.sizes,o.settings.sizes||{});o.settings.meals=Object.assign(blank().settings.meals,o.settings.meals||{});
+  for(const k of ['items','prn','weights','log','trips','conditions'])if(!Array.isArray(o[k]))o[k]=[];
+  for(const k of ['days','stock'])if(typeof o[k]!=='object'||!o[k])o[k]={};
+  o.dos=Object.assign(blank().dos,o.dos||{});o.emergency=Object.assign(blank().emergency,o.emergency||{});
+  const map={'08:00':'breakfast','12:00':'lunch','12:30':'lunch','18:00':'tea','17:30':'tea','22:00':'bed'};
+  for(const i of o.items)if(!i.slot)i.slot=map[i.time]||'custom';
+  if(!o.mig1){for(const i of o.items){if((i.id==='a7'||i.id==='a8')&&i.slot==='breakfast')i.slot='prebreakfast';if((i.id==='c9'||i.id==='c10')&&i.slot==='tea')i.slot='bed'}o.mig1=1}
+  if(!o.mig2){for(const i of o.items)if((i.id==='a8'||i.id==='c10')&&i.units==null)i.units=4;for(const p of o.prn)if(p.id==='p3'&&p.monthDays==null)p.monthDays=10;o.mig2=1}
+  if(!o.mig3){const G={p1:[4,2],p2:[4,2],p3:[2,1]};for(const p of o.prn)if(G[p.id]&&p.gap==null){p.gap=G[p.id][0];p.per=G[p.id][1]}o.mig3=1}
+  if(!o.mig4){
+    if(o.items.length)o.settings.onboarded=true;
+    const isMine=o.items.some(i=>i.id==='a1'&&/allopurinol/i.test(i.name));
+    if(isMine){
+      const dos=['a1','a2','a3','a4','a5','a6','b1','b2','c1','c2','c3','c4','c5','c6','c7','c8'];
+      const notes={a1:'Plenty of water. Do not stop unless your doctor tells you to.',a2:'Swallow whole. No grapefruit juice.',a4:'May cause drowsiness. Do not stop unless your doctor tells you to.',b1:'May cause drowsiness. Do not stop unless your doctor tells you to.',c6:'May cause drowsiness. Do not stop unless your doctor tells you to.',c1:'May cause drowsiness. No alcohol.',c5:'Swallow whole.'};
+      for(const i of o.items){if(dos.includes(i.id)&&i.dosette==null)i.dosette=true;if(/pregabalin/i.test(i.name)&&i.cd==null)i.cd=true;if(notes[i.id]&&!i.notes)i.notes=notes[i.id]}
+      const pn={p1:'May cause drowsiness. No alcohol.',p2:'Do not take anything else containing paracetamol.',p3:'No more than 10 days a month. May cause drowsiness.'};
+      for(const p of o.prn){if(pn[p.id]&&!p.notes)p.notes=pn[p.id];if(p.id==='p1'&&p.cd==null)p.cd=true}
+      const sz={'paracetamol 500 mg':[100,32,16],'tramadol 50 mg':[100],'sumatriptan 100 mg':[6],'vitamin b12':[365],'vitamin d3 + k2':[365],'vitamin b-complex':[365],'omega-3 fish oil':[120],'vitamin e 400 iu':[60],'magnesium glycinate':[90],'fostair 100/6':[120],'avamys':[120],'salamol':[200]};
+      for(const k in sz){o.stock[k]=o.stock[k]||{};if(!o.stock[k].sizes)o.stock[k].sizes=sz[k]}
+      if(!o.dos.on&&o.dos.days==null){o.dos.on=true;o.dos.cycle=28;o.dos.startDay=3;o.dos.collectDay=1}
+      const e=o.emergency;if(!e.name&&!e.conditions){e.name='Matthew Caffell';e.conditions='Severe lumbar spinal stenosis (L1 to S1); obstructive sleep apnoea; asthma; hypertension; gout; osteoarthritis; migraines; depression and anxiety; IBS; psoriasis; possible ADHD and autism (awaiting assessment)';e.allergies='Lactose intolerance';e.devices='CPAP machine at night; hearing aids in both ears (moderate to severe hearing loss); powered wheelchair';e.gp='Breedon Hill Surgery, Tewkesbury'}
+    }
+    o.mig4=1}
+  if(!o.mig5){if(!o.conditions.length&&o.emergency.conditions){o.conditions=o.emergency.conditions.split(/;\s*/).map(x=>x.trim()).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1));if(o.items.some(i=>i.id==='a1'&&/allopurinol/i.test(i.name))){o.conditions.push('Hay fever-type symptoms from CPAP use','Moderate to severe hearing loss in both ears','Lactose intolerance')}}o.mig5=1}
+  if(!o.mig6){const L=[],d=new Date(),at=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    for(const i of o.items){if(/d3/i.test(i.name)&&/^\s*2\b/.test(i.dose||'')){i.dose='1 tablet';i.units='';L.push(i.name+': changed to 1 a day')}
+      if(/omega/i.test(i.name)&&/^\s*2\b/.test(i.dose||'')){i.dose='1 softgel';i.units='';L.push(i.name+' ('+i.slot+'): changed to 1 softgel')}}
+    const ve=o.items.filter(i=>/vitamin e\b/i.test(i.name));if(ve.length){o.items=o.items.filter(i=>!ve.includes(i));L.push(ve[0].name+': stopped')}
+    if(!Array.isArray(o.log))o.log=[];for(const t of L)o.log.unshift({at,text:t+' (supplement review)'});o.mig6=1}
+  if(!o.mig7){const set=(re,q,exp)=>{const it=o.items.find(i=>re.test(i.name));if(!it)return;const k=String(it.name).trim().toLowerCase();const st=o.stock[k]=o.stock[k]||{};st.qty=q;if(exp)st.exp=exp};
+    if(!o.stock)o.stock={};set(/b-?\s?complex/i,126,'2028-01');set(/\bb12\b/i,127);set(/omega/i,20,'2028-07');set(/d3/i,251,'2028-10');o.mig7=1}
+  if(!o.mig8){for(const re of [/b-?\s?complex/i,/\bb12\b/i,/omega/i,/d3/i]){const it=o.items.find(i=>re.test(i.name));if(!it)continue;const st=(o.stock||{})[String(it.name).trim().toLowerCase()];if(st){if(re.source==='omega')st.qty=20;st.from='2026-12-12'}}o.mig8=1}
+  if(!o.mig9){if(o.dos){o.dos.on=true;o.dos.days=19;o.dos.asOf='2026-12-11'}o.mig9=1}
+  if(!o.mig10){if(o.dos){o.dos.on=true;o.dos.days=20;o.dos.asOf='2026-12-11'}o.mig10=1}
+  if(!o.mig11){for(const p of o.prn)if(/paracetamol|tramadol/i.test(p.name)&&!p.usual)p.usual=6;o.mig11=1}
+  return o}
+
+let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+let S;try{S=fix(raw?JSON.parse(raw):blank())}catch(e){S=fix(blank())}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function day(k){k=k||today();if(!S.days[k]){S.days[k]={ticks:{},prn:{},flare:false,drinks:[]};const keys=Object.keys(S.days).sort();while(keys.length>400)delete S.days[keys.shift()]}const d=S.days[k];if(!d.ticks)d.ticks={};if(!d.prn)d.prn={};if(!Array.isArray(d.drinks))d.drinks=[];return d}
+function logChange(text,who){S.log.unshift({at:today(),text:text+(who?' ('+who+')':'')});if(S.log.length>300)S.log.length=300}
+
+/* ---------- times, slots and fasting ---------- */
+const SHIFTS=['wake','eatStart','eatEnd','breakfast','lunch','tea'],MEALK=['eatStart','eatEnd','breakfast','lunch','tea'];
+function eff(k){const b=mins(S.settings[k]),d=day();if(!SHIFTS.includes(k))return b;const sh=MEALK.includes(k)&&typeof d.bfAt==='number'?d.bfAt-mins(S.settings.breakfast):(d.shift||0);const v=((b+sh)%1440+1440)%1440;if(k==='eatEnd'){const ta=teaActual(d);if(ta!=null&&ta>v&&ta-v<360)return ta}return v}
+function teaActual(d){if(S.settings.fasting===false)return null;if(typeof d.teaAt==='number')return d.teaAt;const g=S.items.filter(i=>i.slot==='tea').map(i=>d.ticks[i.id]).filter(x=>typeof x==='string').sort();return g.length?mins(g[0]):null}
+function teaLate(){const d=day(),ta=teaActual(d);if(ta==null)return false;const keep=d.teaAt;delete d.teaAt;const sv=d.ticks;d.ticks={};const plan=eff('eatEnd');d.ticks=sv;if(typeof keep==='number')d.teaAt=keep;return ta>plan&&ta-plan<360?plan:false}
+function inWindow(m){const a=eff('eatStart'),b=eff('eatEnd');return a<b?(m>=a&&m<b):(m>=a||m<b)}
+const SLOTS=[['prebreakfast','On waking'],['breakfast','Breakfast'],['prelunch','Before lunch'],['lunch','Lunch'],['pretea','Before tea'],['tea','Tea'],['bed','Bedtime']];
+const slotNote={breakfast:'With your meal',lunch:'With your meal',tea:'With your meal',prebreakfast:'Before breakfast',prelunch:'Before you eat',pretea:'Before you eat'};
+const mealN=k=>(S.settings.meals&&S.settings.meals[k])||{breakfast:'Breakfast',lunch:'Lunch',tea:'Tea'}[k];
+const slotName=k=>({prebreakfast:'On waking',breakfast:mealN('breakfast'),prelunch:'Before '+mealN('lunch').toLowerCase(),lunch:mealN('lunch'),pretea:'Before '+mealN('tea').toLowerCase(),tea:mealN('tea'),bed:'Bedtime'})[k]||'Set time';
+const tOf=i=>{const k=i.slot;if(!k||k==='custom')return i.time;if(k==='bed')return S.settings.bed;if(k==='prebreakfast')return hm(eff('wake'));if(k.startsWith('pre'))return hm(eff(k.slice(3))-15);return hm(eff(k))};
+function slots(){const g={};for(const it of S.items){const k=it.slot&&it.slot!=='custom'?it.slot:'c:'+it.time;(g[k]=g[k]||[]).push(it)}return Object.keys(g).map(k=>[k,g[k],tOf(g[k][0])]).sort((a,b)=>mins(a[2])-mins(b[2])||SLOTS.findIndex(x=>x[0]===a[0])-SLOTS.findIndex(x=>x[0]===b[0]))}
+const gLabel=(k,t)=>k.startsWith('c:')?t:slotName(k)+' · '+t;
+function syncBf(d){const bf=S.items.filter(i=>i.slot==='breakfast');const t=bf.map(i=>d.ticks[i.id]).filter(x=>typeof x==='string').sort();if(!bf.some(i=>d.ticks[i.id]))delete d.bfAt;else if(typeof d.bfAt!=='number'&&t.length)d.bfAt=mins(t[0])}
+const groupTime=(k,d)=>{const g=slots().find(x=>x[0]===k);const t=g?g[1].map(i=>d.ticks[i.id]).filter(x=>typeof x==='string').sort():[];return t[0]||nowHM()};
+const eatLenSet=()=>((mins(S.settings.eatEnd)-mins(S.settings.eatStart)+1440)%1440)||1440;
+function fastAvg(){const target=1440-eatLenSet(),t=today(),v=[];
+  for(let i=6;i>=0;i--){const k=addDays(t,-i),p=S.days[addDays(k,-1)],c=S.days[k];if(!p||!c||!p.win||!c.win||c.away||p.away)continue;if(k===t&&nowMin()<c.win.s)continue;
+    const f=(1440-p.win.e)+c.win.s;v.push(Math.min(f,target))}
+  if(v.length<3)return null;return{avg:v.reduce((a,b)=>a+b,0)/v.length,target,n:v.length}}
+function autoWake(){const d=day();if(d.wakeSrc)return;const nm=Math.floor(nowMin()),u=mins(S.settings.wake);if(nm>=240&&nm<=u+180){const w=Math.round(nm/5)*5;d.wakeAt=w;d.shift=w-u;d.wakeSrc='auto';save()}}
+function wakeSuggest(){const k=today(),v=Object.keys(S.days).sort().filter(x=>x!==k&&S.days[x].wakeSrc&&typeof S.days[x].wakeAt==='number').slice(-14).map(x=>S.days[x].wakeAt);if(v.length<5)return null;const a=Math.round(v.reduce((p,c)=>p+c,0)/v.length/5)*5;return Math.abs(a-mins(S.settings.wake))>=45?a:null}
+
+function nextGroup(){const d=day(),nm=nowMin();return slots().find(([k,arr,t])=>arr.some(i=>!d.ticks[i.id])&&mins(t)>=nm-60)}
+function tick(){
+  const F=S.settings.fasting!==false;$('windowLine').hidden=!F;$('fastAvg').hidden=!F;
+  if(!F){const g=nextGroup(),nm=nowMin(),arc=$('arc');arc.style.stroke='var(--fast)';
+    if(g){const diff=mins(g[2])-nm;$('clock').textContent=diff>0?dur(diff*60):'Now';$('clockSub').textContent=diff>0?'until '+gLabel(g[0],g[2]).split(' · ')[0]:gLabel(g[0],g[2]).split(' · ')[0]+' is due';$('state').textContent='Next dose';arc.setAttribute('stroke-dashoffset',(326.7*Math.min(1,Math.max(0,diff)/240)).toFixed(1))}
+    else{$('clock').textContent='Done';$('clockSub').textContent='all regular doses taken';$('state').textContent='All done today';arc.setAttribute('stroke-dashoffset','0')}
+    $('state').style.color='var(--fast)';$('dateLine').textContent=new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});return}
+  const a=eff('eatStart'),b=eff('eatEnd'),nm=nowMin();
+  const eatLen=((b-a+1440)%1440)||1440,fastLen=1440-eatLen,eating=inWindow(nm);
+  const total=eating?eatLen:fastLen,el=((nm-(eating?a:b))+1440)%1440;
+  $('clock').textContent=dur((total-el)*60);
+  $('clockSub').textContent=eating?'until fast starts':'until you can eat';
+  $('state').textContent=eating?'Eating window':'Fasting';
+  $('state').style.color=eating?'var(--eat)':'var(--fast)';
+  const arc=$('arc');arc.style.stroke=eating?'var(--eat)':'var(--fast)';arc.setAttribute('stroke-dashoffset',(326.7*(1-el/total)).toFixed(1));
+  const tl=teaLate();$('windowLine').textContent='Eat '+hm(a)+' to '+hm(b)+' ('+hrs(eatLen)+'), fast '+hrs(fastLen)+(tl!==false?'. Fast started at '+hm(b)+' (tea was later than planned).':'');
+  $('dateLine').textContent=new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
+}
+
+/* ---------- when-needed checks ---------- */
+const prnLim=(p,d)=>d.flare&&p.flare>0?p.flare:p.max;
+const prnFull=(p,d)=>{const lim=prnLim(p,d);return lim>0&&(d.prn[p.id]||[]).length>=lim};
+function prnCheck(p,d,T,skip){const g=(Number(p.gap)||0)*60,per=Number(p.per)||0,ts=(d.prn[p.id]||[]).filter((x,i)=>i!==skip).map(mins),same=ts.filter(x=>Math.abs(x-T)<=15).length,before=ts.filter(x=>T-x>15).sort((a,b)=>b-a)[0];
+  const lim=prnLim(p,d);if(lim>0&&ts.length+1>lim)return 'Daily limit of '+lim+' reached. Only record this if you have actually taken it.';
+  if(per>0&&same+1>per)return 'That would be more than '+per+' at one time.';
+  if(g>0&&before!=null&&T-before<g)return 'Too soon. Last dose at '+hm(before)+'. Next dose from '+hm(before+g)+'.';return ''}
+function nextFrom(p,d){const g=(Number(p.gap)||0)*60,ts=(d.prn[p.id]||[]).map(mins);if(!g||!ts.length)return null;const L=Math.max(...ts);return nowMin()<L+g?L+g:null}
+function monthDaysUsed(p){const pre=today().slice(0,8);let n=0;for(const k in S.days)if(k.startsWith(pre)&&(S.days[k].prn?.[p.id]||[]).length)n++;return n}
+let pend=null,pendT=null,editPT=null,painAsk=null,painAskT=null;
+const painLog=d=>{if(!Array.isArray(d.painLog)){d.painLog=[];if(typeof d.pain==='number')d.painLog.push({t:'12:00',v:d.pain})}return d.painLog};
+function askPain(pid){painAsk=pid;clearTimeout(painAskT);painAskT=setTimeout(()=>{painAsk=null;renderDoses()},120000)}
+function confirmOrWarn(key,msg){if(!msg){pend=null;return true}if(pend&&pend.key===key){pend=null;return true}pend={key,msg};clearTimeout(pendT);pendT=setTimeout(()=>{pend=null;renderDoses()},6000);renderDoses();return false}
+
+/* ---------- stock ---------- */
+const isDos=i=>!!i.dosette&&S.dos.on;
+function stockEntry(k){return S.stock[k]=S.stock[k]||{}}
+function adjItem(i,delta){if(isDos(i))return;adjStock(i.name,delta)}
+function adjStock(name,delta){const st=S.stock[skey(name)];if(st&&st.from&&today()<st.from)return;if(st&&typeof st.qty==='number')st.qty=Math.max(0,Math.round((st.qty+delta)*100)/100)}
+function stockNames(){const m=new Map();for(const i of S.items)if(!isDos(i)&&!m.has(skey(i.name)))m.set(skey(i.name),{name:i.name,prn:false});for(const p of S.prn){const k=skey(p.name);if(!m.has(k))m.set(k,{name:p.name,prn:true,p});else m.get(k).p=p}return [...m.entries()]}
+function dailyUse(k){let u=0;for(const i of S.items)if(!isDos(i)&&skey(i.name)===k)u+=unitsOf(i);const p=S.prn.find(x=>skey(x.name)===k);if(p){const t0=today(),ks=Object.keys(S.days).sort().filter(x=>x<t0&&!S.days[x].away).slice(-14);let av=0;if(ks.length){let n=0;for(const dk of ks)n+=(S.days[dk].prn?.[p.id]||[]).length;av=n/ks.length}u+=Math.max(av,Number(p.usual)||0)}return u}
+function daysLeft(k){const st=S.stock[k];if(!st||typeof st.qty!=='number')return null;const u=dailyUse(k);return u>0?Math.floor(st.qty/u):null}
+function dosRem(){const D=S.dos;if(!D.on||D.days==null||!D.asOf)return null;const t=today();let el=0,k=D.asOf,g=0;while(k<t&&g<2000){if(!(S.days[k]&&S.days[k].away))el++;k=addDays(k,1);g++}return D.days-el}
+function dosNorm(){const r=dosRem();S.dos.days=r==null?0:Math.max(0,r);S.dos.asOf=today()}
+const expSoon=e=>{if(!e)return false;const [y,m]=e.split('-').map(Number);const end=new Date(y,m,0);return (end-new Date())/864e5<=31};
+const expTxt=e=>{const [y,m]=e.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(LOC(),{month:'short',year:'numeric'})};
+function lastUsed(kind,obj){const ks=Object.keys(S.days).sort().reverse();for(const k of ks){const d=S.days[k];if(kind==='prn'?(d.prn?.[obj.id]||[]).length:d.ticks?.[obj.id])return k}return null}
+function unusedList(){const ks=Object.keys(S.days).sort();if(!ks.length)return [];const first=ks[0],t=today();if(diffDays(first,t)<60)return [];const out=[];
+  for(const p of S.prn){if(p.keepUntil&&p.keepUntil>t)continue;const lu=lastUsed('prn',p);if(!lu||diffDays(lu,t)>=60)out.push({kind:'prn',o:p})}
+  const seen=new Set();for(const i of S.items){if(i.keepUntil&&i.keepUntil>t)continue;const lu=lastUsed('item',i);if((!lu||diffDays(lu,t)>=60)&&!seen.has(skey(i.name))){seen.add(skey(i.name));out.push({kind:'item',o:i})}}return out}
+function upcomingTrip(){const t=today();return S.trips.filter(x=>x.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0]||null}
+
+/* ---------- banners on Today ---------- */
+function renderBanners(){const out=[],t=today();
+  const low=stockNames().map(([k,v])=>[v.name,daysLeft(k)]).filter(([n,d])=>d!=null&&d<=Number(S.settings.reorderDays||10));
+  if(low.length)out.push('<div class="warnbox"><b>Order more soon:</b> '+low.map(([n,d])=>esc(n)+' ('+(d<=0?'run out':pl(d,'day')+' left')+')').join(', ')+'</div>');
+  const ex=stockNames().map(([k,v])=>[v.name,S.stock[k]?.exp]).filter(([n,e])=>e&&expSoon(e));
+  if(ex.length)out.push('<div class="warnbox"><b>Check expiry:</b> '+ex.map(([n,e])=>esc(n)+' ('+esc(expTxt(e))+')').join(', ')+'</div>');
+  const r=dosRem();if(S.dos.on){if(r==null&&S.items.some(isDos))out.push('<div class="warnbox">Set how many dosette weeks you have in <b>Stock</b>, so the app can count down and remind you.</div>');
+    else if(r!=null&&r<=7){const isDay=new Date().getDay()===Number(S.dos.collectDay);out.push('<div class="'+(isDay||r<=2?'redbox':'warnbox')+'">'+(isDay?'<b>Dosette collection day today.</b> ':'')+'Dosette boxes: '+esc(fmtWD(r))+' left. Collection day: '+WD[S.dos.collectDay]+'.</div>')}}
+  const tr=upcomingTrip();if(tr){const n=diffDays(t,tr.from);if(n>=0&&n<=28)out.push('<div class="warnbox"><b>Trip in '+pl(n,'day')+'</b>'+(tr.where?' to '+esc(tr.where):'')+'. See <b>Trips</b> for your packing and checklist.</div>')}
+  const un=unusedList();if(un.length){const u=un[0];out.push('<div class="warnbox">You haven\'t recorded <b>'+esc(u.o.name)+'</b> for 2 months. Do you still need it on your list? You could mention it at your next review.<div class="row"><button data-keep="'+u.kind+':'+esc(u.o.id)+'">Keep it</button><button data-unlist="'+u.kind+':'+esc(u.o.id)+'">Remove from list</button></div></div>')}
+  if(day().away)out.push('<div class="warnbox"><b>Medicines given elsewhere today</b> (hospital or away). Today won\'t count down your dosette or show as missed.</div>');
+  $('banners').innerHTML=out.join('')}
+
+/* ---------- Today ---------- */
+function renderDoses(){
+  const d=day(),groups=slots();let done=0;
+  for(const it of S.items)if(d.ticks[it.id])done++;
+  $('doseCount').textContent=S.items.length?done+' of '+S.items.length+' taken':'';
+  const nm=nowMin(),next=groups.find(([k,arr,t])=>arr.some(i=>!d.ticks[i.id])&&mins(t)>=nm-60);
+  $('doseLine').textContent=!S.items.length?'Add your medicines in Set up.':next?'Next: '+gLabel(next[0],next[2])+' ('+next[1].filter(i=>!d.ticks[i.id]).length+' to take)':'All regular doses done for today.';
+  $('slots').innerHTML=groups.length?groups.map(([k,arr,t])=>{
+    const left=arr.filter(i=>!d.ticks[i.id]).length,meal=['breakfast','lunch','tea','bed'].includes(k);
+    const op=slotOpen(k,left,groups);
+    if(!op){const late=left&&mins(t)+60<nm,tt=arr.map(i=>d.ticks[i.id]).filter(x=>typeof x==='string').sort();
+      return '<div class="slot slotc"><button class="slottag'+(late?' late':'')+'" data-slot="'+esc(k)+'" aria-expanded="false"><span>'+esc(gLabel(k,t))+'</span><span>'+(left?(late?left+' not taken':left+' to take'):'All taken'+(tt[0]?' at '+esc(tt[0]):'')+' ✓')+' <span aria-hidden="true">▸</span></span></button></div>'}
+    let h='<div class="slot"><h3 data-slot="'+esc(k)+'" style="cursor:pointer" aria-expanded="true"><span>'+esc(gLabel(k,t))+'</span><span class="mute small">'+(left?left+' left':'All taken')+' <span aria-hidden="true">▾</span></span></h3>';
+    if(slotNote[k])h+='<div class="small" style="color:'+(k.startsWith('pre')?'var(--fast)':'var(--eat)')+';font-weight:700">'+slotNote[k]+'</div>';
+    if(left>1)h+='<button class="pri" data-all="'+esc(k)+'" style="margin:8px 0 2px">Took them all</button>';
+    if(meal&&S.prn.length)h+='<div class="row small" style="margin-top:6px"><span class="mute">Also took:</span>'+S.prn.map(p=>{const n=(d.prn[p.id]||[]).length,nm2=esc(p.name.replace(/\s+\d.*$/,''));return pend&&pend.key==='m:'+p.id+':'+k?'<button class="danger chip" data-pm="'+esc(p.id)+'" data-pk="'+esc(k)+'">Tap again to record anyway</button>':(prnFull(p,d)?'<span class="chip off">'+nm2+': limit reached</span><button class="linkb" data-pm="'+esc(p.id)+'" data-pk="'+esc(k)+'">taken anyway</button>':'<button class="chip" data-pm="'+esc(p.id)+'" data-pk="'+esc(k)+'">+ '+nm2+(n?' ('+n+' today)':'')+'</button>')}).join('')+'</div>'+(pend&&pend.key.startsWith('m:')&&pend.key.endsWith(':'+k)?'<div class="redbox">'+esc(pend.msg)+'</div>':'');
+    if(!left){const tt=arr.map(i=>d.ticks[i.id]).filter(x=>typeof x==='string').sort(),v=k==='breakfast'&&typeof d.bfAt==='number'?hm(d.bfAt):(tt[0]||'');h+='<label class="row small" style="margin-top:6px">Had at <input type="time" data-had="'+esc(k)+'" value="'+esc(v)+'" style="max-width:140px"></label>'+(k==='breakfast'&&S.settings.fasting!==false?'<div class="mute small">Your eating window now runs from this time.</div>':'')}
+    h+=arr.map(i=>{const cust=!i.slot||i.slot==='custom',im=mins(tOf(i)),food=S.settings.fasting!==false&&cust&&i.food&&!inWindow(im)&&im!==eff('eatEnd'),tk=d.ticks[i.id];
+      return '<label class="item'+(tk?' done':'')+'"><input type="checkbox" data-tick="'+esc(i.id)+'"'+(tk?' checked':'')+'><span><span class="nm"><b>'+esc(i.name)+'</b>'+(i.dose?' · '+esc(i.dose):'')+'</span><br>'+(tk?'<span class="tag ok">Taken'+(typeof tk==='string'?' '+esc(tk):'')+'</span>':'')+(cust&&i.food?'<span class="tag food">With food</span>':'')+(food?'<span class="tag bad">Outside eating window</span>':'')+(isDos(i)?'<span class="tag">Dosette</span>':'')+(i.kind==='supp'?'<span class="tag">Supplement</span>':i.kind==='inh'?'<span class="tag">Inhaler or spray</span>':'')+(i.notes?'<span class="note">'+esc(i.notes)+'</span>':'')+'</span></label>'}).join('');
+    return h+'</div>'}).join(''):'<div class="empty">No regular doses yet. Go to <b>Set up</b> to add your medicines and supplements, or load a backup.</div>';
+  const sh=d.shift||0;$('firstMeal').value=hm(eff('wake'));$('shiftBtn').hidden=!sh;$('firstMeal').style.borderColor=d.wakeSrc?'':'var(--warn)';
+  $('shiftNote').textContent=!d.wakeSrc?'When did you wake up today? Set it here so today\'s doses and meals are right.':(d.wakeSrc==='auto'?'Set when you first opened the app today. Change it if that\'s wrong. ':'')+(sh?'Today moved '+(sh>0?'later':'earlier')+' by '+hrs(Math.abs(sh))+'.':'');
+  $('shiftNote').style.color=d.wakeSrc?'':'var(--warn)';$('shiftNote').style.fontWeight=d.wakeSrc?'':'700';
+  const sg=wakeSuggest();$('wakeTip').hidden=!sg;if(sg)$('wakeTipText').textContent='Lately you\'ve usually woken around '+hm(sg)+'. Make that your usual wake-up time?';
+  const fa=fastAvg();$('fastAvg').innerHTML=fa?'7-day average fast: <b>'+hrs(fa.avg)+'</b> (target '+hrs(fa.target)+')'+(fa.avg<fa.target-15?'<div class="small" style="margin-top:4px">Optional: on a couple of days this week, start eating up to 1 hour later. Only if it suits you.</div>':''):'';
+  $('flareRow').hidden=!S.prn.some(p=>p.flare>0);$('flare').checked=!!d.flare;$('awayT').checked=!!d.away;
+  $('prnList').innerHTML=S.prn.length?S.prn.map(p=>{
+    const times=d.prn[p.id]||[],lim=prnLim(p,d),full=lim>0&&times.length>=lim,md=p.monthDays>0?monthDaysUsed(p):null,nf=nextFrom(p,d),pk=pend&&pend.key==='n:'+p.id;
+    let h='<div class="card" style="margin:0"><b>'+esc(p.name)+'</b>'+(p.dose?'<div class="mute small">'+esc(p.dose)+' each time</div>':'')+(p.notes?'<div class="note">'+esc(p.notes)+'</div>':'');
+    h+='<div class="count">'+times.length+(lim>0?' <span class="mute" style="font-size:18px">of '+lim+'</span>':'')+'</div><div class="small" style="margin-top:-2px">'+(times.length?'Today so far: <b>'+times.length+' '+unitW(p,times.length)+'</b>'+(lim>0?' of '+lim:''):'')+'</div>';
+    if(times.length){h+='<div class="small" style="margin-top:6px">Taken at:</div><div style="margin-top:4px">'+groupsOf(times).map(g=>editPG&&editPG.pid===p.id&&editPG.t===g.t?'<div class="row" style="margin:4px 0"><input type="time" id="pgT" value="'+esc(g.t)+'" style="max-width:130px"><select id="pgN" style="max-width:80px">'+[1,2,3,4].map(n=>'<option'+(n===g.n?' selected':'')+'>'+n+'</option>').join('')+'</select><button class="chip pri" data-pgsave="'+esc(p.id)+'|'+esc(g.t)+'">Save</button><button class="chip" data-pgdel="'+esc(p.id)+'|'+esc(g.t)+'">Delete</button><button class="chip" data-pgcancel="1">Cancel</button></div>':'<button class="chip" data-pg="'+esc(p.id)+'|'+esc(g.t)+'" style="margin:3px 6px 3px 0">'+esc(g.t)+': <b>'+g.n+' '+unitW(p,g.n)+'</b></button>').join('')+'</div><div class="mute small">Tap a time to correct it.</div>'}
+    else h+='<div class="mute small">None today</div>';
+    if(nf!=null)h+='<div class="small" style="margin-top:4px;color:var(--red);font-weight:700">Next dose from '+hm(nf)+'</div>';
+    if(pk)h+='<div class="redbox">'+esc(pend.msg)+'</div>';
+    if(painAsk===p.id)h+='<div class="panel"><div class="small"><b>Pain score now?</b> (0 none, 10 worst)</div><div class="row">'+[...Array(11).keys()].map(n=>'<button class="chip pn" data-painafter="'+n+'|'+esc(p.id)+'">'+n+'</button>').join('')+'<button class="chip" data-act="skipPain">Skip</button></div></div>';
+    if(md!=null){h+='<div class="small" style="margin-top:4px;'+(md>=p.monthDays-2?'color:var(--warn);font-weight:700':'')+'">Used on '+md+' of '+p.monthDays+' days this month</div>';if(md>=p.monthDays)h+='<div class="warnbox">Monthly limit reached. Check with your doctor before using it on another day.</div>'}
+    h+='<div class="row">'+(pk?'<button class="danger" data-prn="'+esc(p.id)+'">Tap again to record anyway</button>':(full?'<button disabled>Daily limit reached</button>':'<button class="pri" data-prn="'+esc(p.id)+'">Taken now</button>'))+'<button data-unprn="'+esc(p.id)+'"'+(times.length?'':' disabled')+'>Undo</button></div>';
+    if(full)h+='<div class="warnbox">Daily limit reached. Ask your doctor or pharmacist before taking more.</div>'+(pk?'':'<button class="linkb" data-prn="'+esc(p.id)+'">Record a dose taken anyway</button>');
+    return h+'</div>'}).join(''):'<div class="empty">No when-needed medicines added.</div>';
+  renderBanners();
+}
+
+/* ---------- drinks ---------- */
+const DR=[['water','Water',false],['tea','Tea',true],['coffee','Coffee',true],['decaf','Decaf',false]];
+const SZ=[['glass','Glass'],['cup','Cup'],['mug','Mug'],['large','Large mug']];
+function cutoff(){return mins(S.settings.bed)-Number(S.settings.cafHrs||0)*60}
+function renderDrinks(msg){const d=day(),z=S.settings.sizes,tot=d.drinks.reduce((a,x)=>a+x.ml,0);
+  $('cafLine').textContent='Caffeine cut-off: '+hm(cutoff())+' ('+S.settings.cafHrs+' h before a '+S.settings.bed+' bedtime)';
+  $('drinkTotal').innerHTML='<div class="count">'+tot+' ml</div><div class="mute small">'+(tot?'about '+(tot/568).toFixed(1)+' pints today':'Nothing logged yet today')+'</div>';
+  $('drinkList').innerHTML=DR.map(([k,n,caf])=>{const xs=d.drinks.filter(x=>x.type===k),ml=xs.reduce((a,x)=>a+x.ml,0);return '<div class="card" style="margin:0"><b>'+n+'</b>'+(caf?' <span class="mute small">has caffeine</span>':'')+'<div class="mute small">'+(xs.length?pl(xs.length,'drink')+', '+ml+' ml':'None yet')+'</div><div class="row">'+SZ.map(([s,sn])=>'<button class="chip" data-drk="'+k+'" data-drs="'+s+'">'+sn+' '+Number(z[s])+'</button>').join('')+'</div></div>'}).join('');
+  $('drinkLog').innerHTML=d.drinks.length?'<div class="row" style="justify-content:space-between"><span class="mute small">Last: '+esc(d.drinks[d.drinks.length-1].t)+' '+esc((DR.find(x=>x[0]===d.drinks[d.drinks.length-1].type)||[,''])[1])+' '+d.drinks[d.drinks.length-1].ml+' ml</span><button data-act="undoDrink">Undo last</button></div>':'';
+  $('cafWarn').innerHTML=msg?'<div class="warnbox">'+msg+'</div>':'';
+  for(const[s]of SZ)$('sz_'+s).value=z[s]}
+
+/* ---------- weight ---------- */
+const KG_ST=6.35029318,KG_LB=0.45359237;
+const wFmt=kg=>{if(S.settings.wUnit!=='st')return kg.toFixed(1)+' kg';const lb=Math.round(kg/KG_LB),st=Math.floor(lb/14);return st+' st '+(lb-st*14)+' lb'};
+function renderWeight(){const u=S.settings.wUnit==='st';$('wStL').hidden=!u;$('wKg').hidden=u;
+  const w=[...S.weights].sort((a,b)=>a.d<b.d?1:-1),ht=Number(S.settings.height)/100,bmi=kg=>ht>1?(kg/(ht*ht)).toFixed(1):null;
+  if(!w.length){$('wSummary').innerHTML='<div class="empty">No weights logged yet.</div>';$('wList').innerHTML='';return}
+  const first=w[w.length-1],last=w[0],ch=last.kg-first.kg;
+  $('wSummary').innerHTML='<div class="grid2"><div><div class="mute small">Latest</div><div class="count">'+wFmt(last.kg)+'</div>'+(bmi(last.kg)?'<div class="mute small">BMI '+bmi(last.kg)+'</div>':'')+'</div><div><div class="mute small">Change since '+esc(fmtD(first.d))+'</div><div class="count">'+(ch>0?'+':ch<0?'-':'')+wFmt(Math.abs(ch)).replace(/^0 st /,'')+'</div></div></div>';
+  $('wList').innerHTML='<div style="margin-top:12px">'+w.slice(0,30).map((x,i)=>{const p=w[i+1],c=p?x.kg-p.kg:null;return '<div class="line"><span>'+esc(fmtD(x.d))+'</span><span><b>'+wFmt(x.kg)+'</b> <span class="mute small">'+(c===null?'':(c>0?'+':'')+c.toFixed(1)+' kg')+'</span> <button class="chip" data-delw="'+esc(x.id)+'" aria-label="Delete">×</button></span></div>'}).join('')+'</div>'}
+
+/* ---------- stock tab ---------- */
+let openSP=null;
+function runOutSteps(){const c=S.settings.country||'GB';const L=c==='GB'?['Contact your GP surgery or pharmacy today and ask for an urgent repeat.','Out of hours, a pharmacist can sometimes give an emergency supply of a repeat medicine.','NHS 111 can help you get an urgent supply (phone 111, or 111.nhs.uk in England). In Scotland, call NHS 24 on 111.','If you feel seriously unwell, call 999.']:['Contact your doctor or pharmacy today and ask for an urgent supply.','Ask a pharmacist whether they can give an emergency supply.','If you feel seriously unwell, call '+ctry().em+'.'];return L.map(x=>'<li>'+esc(x)+'</li>').join('')}
+function renderStock(){const D=S.dos,r=dosRem(),hasDos=S.items.some(i=>i.dosette);
+  let h='';
+  if(hasDos||D.on){h+='<div class="card" style="margin-top:0"><div class="row" style="justify-content:space-between;margin-top:0"><h3>Dosette boxes</h3><label class="row small" style="margin:0"><input type="checkbox" id="dosOn" class="cb"'+(D.on?' checked':'')+'> Track as weeks</label></div>';
+    if(D.on){h+='<div class="count">'+(r==null?'Not set':esc(fmtWD(r)))+'</div><div class="mute small">'+(r==null?'Tell the app how much you have below.':'left, counting today. Week starts '+WD[D.startDay]+'.')+'</div>';
+      h+='<div class="small" style="margin-top:10px;font-weight:700">Collected new boxes:</div><div class="row">'+[[7,'1 week'],[14,'2 weeks'],[28,'4 weeks']].map(([n,l])=>'<button class="'+(Number(D.cycle)===n?'pri':'')+'" data-dosadd="'+n+'">+ '+l+'</button>').join('')+'</div>';
+      h+='<details style="margin-top:12px"><summary>Correct the count</summary><div class="row"><label style="flex:1 1 100px">Weeks<input type="number" id="dosW" min="0" max="20" value="'+(r!=null&&r>0?Math.floor(r/7):'')+'"></label><label style="flex:1 1 100px">Days<input type="number" id="dosD" min="0" max="6" value="'+(r!=null&&r>0?r%7:'')+'"></label><button class="pri" data-act="dosSet" style="align-self:flex-end">Save</button></div><div class="mute small">Count today\'s box as part of what\'s left.</div></details>';
+      h+='<details style="margin-top:8px"><summary>Collection settings</summary><div class="grid2"><label>How often you collect<select id="dosCycle">'+[[7,'Weekly'],[14,'Fortnightly'],[28,'Every 4 weeks'],[30,'Monthly']].map(([n,l])=>'<option value="'+n+'"'+(Number(D.cycle)===n?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Your dosette week starts on<select id="dosStart">'+WD.map((w,i)=>'<option value="'+i+'"'+(Number(D.startDay)===i?' selected':'')+'>'+w+'</option>').join('')+'</select></label><label>Collection day<select id="dosColl">'+WD.map((w,i)=>'<option value="'+i+'"'+(Number(D.collectDay)===i?' selected':'')+'>'+w+'</option>').join('')+'</select></label></div><div class="mute small">You\'ll be reminded on your collection day in the last week of your boxes.</div></details>'}
+    h+='</div>'}
+  h+='<div class="row"><label style="flex:1 1 220px">Warn me to reorder with this many days left<input type="number" id="reorderDays" min="1" max="60" value="'+Number(S.settings.reorderDays||10)+'"></label></div>';
+  const names=stockNames();
+  h+=names.length?names.map(([k,v])=>{const st=S.stock[k]||{},q=typeof st.qty==='number'?st.qty:null,dl=daysLeft(k),low=dl!=null&&dl<=Number(S.settings.reorderDays||10),sizes=(st.sizes&&st.sizes.length?st.sizes:[28,56,100]);
+    let c='<div class="card"><div class="row" style="justify-content:space-between;margin-top:0"><b>'+esc(v.name)+'</b><span class="count" style="font-size:26px">'+(q==null?'–':q)+'</span></div>';
+    c+='<div class="small" style="'+(low?'color:var(--warn);font-weight:700':'')+'">'+(q==null?'No count yet. Tap Set count to start.':dl==null?'Not used regularly':dl<=0?'Run out':pl(dl,'day')+' left')+(st.exp?' · Expires '+esc(expTxt(st.exp)):'')+'</div>';
+    c+='<div class="row"><button class="chip pri" data-sp="box|'+esc(k)+'">New box</button><button class="chip" data-sp="set|'+esc(k)+'">'+(q==null?'Set count':'Correct count')+'</button>'+(v.prn?'<button class="chip" data-sp="give|'+esc(k)+'">Given to someone</button>':'')+'<button class="chip" data-sp="out|'+esc(k)+'">I\'ve run out</button></div>';
+    if(openSP&&openSP.k===k){const t=openSP.t;
+      if(t==='box')c+='<div class="panel"><div class="small"><b>How many in the new box?</b></div><div class="row">'+sizes.map(n=>'<button class="chip pri" data-boxadd="'+esc(k)+'|'+n+'">'+n+'</button>').join('')+'</div><div class="row"><label style="flex:1 1 120px">Other amount<input type="number" id="boxOther" min="1" max="5000"></label><label style="flex:1 1 150px">Expiry (optional)<input type="month" id="boxExp"></label><button data-boxadd="'+esc(k)+'|other" style="align-self:flex-end">Add</button></div><div class="small" style="margin-top:10px"><b>Or count strips</b></div><div class="row" style="align-items:flex-end"><label style="flex:1 1 80px">Strips<input type="number" id="bxStrips" min="0" max="200" inputmode="numeric"></label><span style="padding-bottom:12px">×</span><label style="flex:1 1 80px">Per strip<input type="number" id="bxPer" min="1" max="100" inputmode="numeric" value="'+(st.strip||'')+'"></label><span style="padding-bottom:12px">+</span><label style="flex:1 1 80px">Loose<input type="number" id="bxLoose" min="0" max="200" inputmode="numeric"></label></div><div class="small" id="bxTot" style="font-weight:700;min-height:22px"></div><div class="row"><button class="pri" data-boxadd="'+esc(k)+'|strips">Add strips</button></div><label class="small" style="display:block;margin-top:8px">Usual box sizes (comma separated)<input id="boxSizes" value="'+esc(sizes.join(', '))+'"></label><button class="chip" data-act="saveSizes" data-k="'+esc(k)+'" style="margin-top:6px">Save sizes</button></div>';
+      if(t==='set')c+='<div class="panel"><label>How many do you have now?<input type="number" id="setQty" min="0" max="5000" value="'+(q==null?'':q)+'"></label><div class="small" style="margin-top:10px"><b>Or count strips</b></div><div class="row" style="align-items:flex-end"><label style="flex:1 1 80px">Strips<input type="number" id="stStrips" min="0" max="200" inputmode="numeric"></label><span style="padding-bottom:12px">×</span><label style="flex:1 1 80px">Per strip<input type="number" id="stPer" min="1" max="100" inputmode="numeric" value="'+(st.strip||'')+'"></label><span style="padding-bottom:12px">+</span><label style="flex:1 1 80px">Loose<input type="number" id="stLoose" min="0" max="200" inputmode="numeric"></label></div><div class="small" id="stTot" style="font-weight:700;min-height:22px"></div><div class="row"><button class="pri" data-setqty="'+esc(k)+'">Save count</button></div><div class="mute small">This replaces the old number. Fill in the strips boxes and the app does the maths.</div></div>';
+      if(t==='give')c+='<div class="panel"><label>How many did you give?<input type="number" id="giveQty" min="1" max="100" value="2"></label><div class="row"><button class="pri" data-give="'+esc(k)+'">Take off my stock</button></div><div class="mute small">Comes off your stock only. It doesn\'t count as your dose or appear in your report.</div></div>';
+      if(t==='out')c+='<div class="panel"><b>If you have run out</b><ol class="small" style="margin:6px 0 0;padding-left:20px">'+runOutSteps()+'</ol><label style="margin-top:8px;display:block">Got an emergency supply? How many?<input type="number" id="emQty" min="1" max="500"></label><div class="row"><button class="pri" data-emadd="'+esc(k)+'">Add to stock</button></div></div>'}
+    return c+'</div>'}).join(''):'<div class="empty">Add medicines first.</div>';
+  h+='<h3 style="margin-top:22px">Hospital or away days</h3><p class="mute small" style="margin:4px 0 0">Days when your medicines came from somewhere else. They don\'t count down your dosette or show as missed.</p><div class="row"><label style="flex:1 1 150px">From<input type="date" id="awayFrom"></label><label style="flex:1 1 150px">To<input type="date" id="awayTo"></label><button class="pri" data-act="addAway" style="align-self:flex-end">Mark days</button></div>';
+  const aw=Object.keys(S.days).sort().filter(k=>S.days[k].away);if(aw.length)h+='<div class="small" style="margin-top:6px">Marked: '+aw.slice(-10).map(k=>'<button class="chip" data-unaway="'+k+'">'+esc(fmtDS(k))+' ×</button>').join(' ')+'</div>';
+  $('stockBody').innerHTML=h}
+
+/* ---------- trips ---------- */
+function tripPlan(tr){const days=diffDays(tr.from,tr.to)+1,spare=7,need=days+spare,t=today(),until=diffDays(t,tr.from),L=[];
+  for(const [k,v] of stockNames()){const u=dailyUse(k);const p=v.p;let amt=Math.ceil(u*need);if(p&&!amt)amt=Math.min(need,Math.max(1,p.max||1));if(!amt)continue;const st=S.stock[k],have=st&&typeof st.qty==='number'?st.qty-Math.ceil(u*Math.max(0,until)):null;
+    const cd=(p&&p.cd)||S.items.some(i=>skey(i.name)===k&&i.cd);L.push({name:v.name,amt,have,cd,prn:!!p})}
+  let dos=null;if(S.dos.on&&S.items.some(isDos)){const r=dosRem();const atDep=r==null?null:r-Math.max(0,until);const short=atDep==null?null:need-atDep;dos={atDep,weeks:short==null?null:Math.max(0,Math.ceil(short/7))}}
+  const cds=[...new Set([...S.items.filter(i=>i.cd).map(i=>i.name),...S.prn.filter(p=>p.cd).map(p=>p.name)])];
+  return{days,spare,need,until,L,dos,cds}}
+function renderTrips(){const tr=[...S.trips].sort((a,b)=>a.from<b.from?-1:1),t=today();
+  let h=tr.length?tr.map(x=>'<div class="line"><span><b>'+esc(fmtDS(x.from))+' to '+esc(fmtDS(x.to))+'</b>'+(x.where?' · '+esc(x.where):'')+(x.to<t?' <span class="mute small">(past)</span>':'')+'</span><span><button class="chip" data-tripview="'+esc(x.id)+'">Plan</button> <button class="chip" data-tripdel="'+esc(x.id)+'">×</button></span></div>').join(''):'<div class="empty">No trips yet.</div>';
+  $('tripList').innerHTML=h;
+  const sel=S.trips.find(x=>x.id===S.tripSel)||upcomingTrip();
+  if(!sel){$('tripPlan').innerHTML='';return}
+  const P=tripPlan(sel),D=k=>esc(fmtDS(k));
+  let p='<div class="card"><h3>'+(sel.where?esc(sel.where)+': ':'')+D(sel.from)+' to '+D(sel.to)+'</h3><p class="mute small" style="margin:4px 0 0">'+pl(P.days,'day')+' away, plus '+P.spare+' spare days in case of delays.</p>';
+  p+='<h3 style="margin-top:16px">Checklist</h3><ul class="small" style="padding-left:20px;margin:6px 0 0">';
+  const step=(off,txt)=>{const dt=addDays(sel.from,-off);return '<li'+(dt<t?' class="mute"':'')+'><b>'+D(dt)+':</b> '+txt+'</li>'};
+  if(P.cds.length)p+=step(28,'Ask your GP or prescriber for a letter listing your medicines, as you carry controlled drugs ('+esc(P.cds.join(', '))+'). Check the rules for the country you\'re visiting with its embassy.');
+  if(P.dos)p+=step(21,P.dos.weeks==null?'Set your dosette count in Stock, so the app can work out if you need extra weeks.':P.dos.weeks>0?'Ask your pharmacy for <b>'+pl(P.dos.weeks,'extra week')+'</b> of dosette boxes before you go.':'Your dosette boxes should last the trip. Check with your pharmacy if you\'re unsure.');
+  p+=step(10,'Order anything running low, using the amounts below.');
+  p+=step(1,'Pack your medicines in their original pharmacy packaging, mostly in hand luggage with some in the hold. Pack your inhalers and any medical devices you use.');
+  p+='</ul><h3 style="margin-top:16px">Pack</h3>';
+  if(P.dos)p+='<div class="line"><span><b>Dosette boxes</b></span><span>'+pl(Math.ceil(P.need/7),'week')+(P.dos.atDep!=null?' <span class="mute small">(about '+esc(fmtWD(Math.max(0,P.dos.atDep)))+' at departure)</span>':'')+'</span></div>';
+  p+=P.L.map(x=>'<div class="line"><span><b>'+esc(x.name)+'</b>'+(x.cd?' <span class="tag bad">Controlled drug</span>':'')+'</span><span>'+(x.prn?'up to ':'')+x.amt+(x.have!=null&&x.have<x.amt?' <span class="small" style="color:var(--warn);font-weight:700">(you\'ll have about '+Math.max(0,Math.floor(x.have))+')</span>':'')+'</span></div>').join('');
+  p+='<p class="mute small" style="margin-top:10px">If the time difference is more than 2 hours, ask your pharmacist how to move your dose times.</p></div>';
+  $('tripPlan').innerHTML=p}
+
+/* ---------- report ---------- */
+function rangeKeys(n){const out=[];for(let i=n-1;i>=0;i--)out.push(addDays(today(),-i));return out}
+function buildReport(){const n=Number($('rDays').value)||28,ks=rangeKeys(n),awayN=ks.filter(k=>S.days[k]&&S.days[k].away).length,logged=ks.filter(k=>S.days[k]&&!S.days[k].away);
+  const L0=S.conditions.length?['MY CONDITIONS (as recorded by me)',S.conditions.join('; '),'']:[];
+  const L=['DayTide report: '+fmtD(ks[0])+' to '+fmtD(ks[ks.length-1]),'Days with records: '+logged.length+' of '+n+(awayN?' (plus '+pl(awayN,'day')+' in hospital or away)':''),'',...L0];
+  if(S.items.length&&logged.length){let tk=0;const miss={};for(const k of logged)for(const i of S.items){if(S.days[k].ticks?.[i.id])tk++;else miss[i.name]=(miss[i.name]||0)+1}
+    const tot=S.items.length*logged.length;L.push('REGULAR DOSES','Taken: '+tk+' of '+tot+' ('+Math.round(tk/tot*100)+'%)');
+    const top=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,3);if(top.length)L.push('Most often missed: '+top.map(([m,c])=>m+' ('+c+')').join(', '));L.push('')}
+  if(S.prn.length){L.push('WHEN-NEEDED MEDICINES');const fl=logged.filter(k=>S.days[k].flare).length;
+    for(const p of S.prn){let t=0,used=0,atLim=0;for(const k of logged){const c=(S.days[k].prn?.[p.id]||[]).length,lim=S.days[k].flare&&p.flare>0?p.flare:p.max;t+=c;if(c)used++;if(lim>0&&c>=lim)atLim++}
+      L.push(p.name+': '+t+' in total, used on '+pl(used,'day')+(logged.length?', average '+(t/logged.length).toFixed(1)+' a day':'')+(p.max>0?', at daily limit on '+pl(atLim,'day'):''))}
+    if(S.prn.some(p=>p.flare>0))L.push('Flare days: '+fl);L.push('')}
+  const pv=logged.map(k=>{const P=S.days[k].painLog;return Array.isArray(P)&&P.length?Math.max(...P.map(x=>x.v)):S.days[k].pain}).filter(v=>typeof v==='number'),mv=logged.map(k=>{const M=S.days[k].moodLog;return Array.isArray(M)&&M.length?avgA(M.map(x=>x.v)):S.days[k].mood}).filter(v=>typeof v==='number'),av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);
+  if(pv.length||mv.length){L.push('HOW I FELT (0 to 10)');if(pv.length){L.push('Pain (0 to 10, highest each day): average '+av(pv)+', lowest '+Math.min(...pv)+', highest '+Math.max(...pv)+' ('+pl(pv.length,'day')+')');
+    const pk={};for(const k of logged){const P=S.days[k].painLog;if(Array.isArray(P)&&P.length){const hi=P.reduce((a,x)=>x.v>a.v?x:a,P[0]);const b=Math.floor(mins(hi.t)/120)*120;pk[b]=(pk[b]||0)+1}}
+    const pb=Object.entries(pk).sort((a,b)=>b[1]-a[1])[0];if(pb)L.push('Pain usually peaks between '+hm(Number(pb[0]))+' and '+hm(Number(pb[0])+120));
+    const af=[];for(const k of logged)for(const x of (S.days[k].painLog||[]))if(x.after)af.push(x.v);if(af.length)L.push('Pain when taking a painkiller: average '+av(af)+' ('+pl(af.length,'time')+')')}if(mv.length)L.push('Mood (daily average): average '+av(mv)+', lowest '+Math.min(...mv).toFixed(1)+', highest '+Math.max(...mv).toFixed(1)+' ('+pl(mv.length,'day')+')');
+    const qs=logged.map(dayStats).filter(Boolean);if(qs.length){L.push('Worst of each day: '+quadLine(qs,'worst'),'Daily averages: '+quadLine(qs,'avg'))}L.push('')}
+  const wv=logged.map(k=>S.days[k].wakeAt).filter(v=>typeof v==='number');if(wv.length)L.push('Usual wake-up time: about '+hm(Math.round(wv.reduce((a,b)=>a+b,0)/wv.length/5)*5)+' ('+pl(wv.length,'day')+')','');
+  const dv=logged.map(k=>(S.days[k].drinks||[]).reduce((a,x)=>a+x.ml,0)).filter(v=>v>0);if(dv.length)L.push('Drinks: average '+Math.round(dv.reduce((a,b)=>a+b,0)/dv.length)+' ml a day ('+pl(dv.length,'day')+' logged)','');
+  const ws=S.weights.filter(w=>w.d>=ks[0]).sort((a,b)=>a.d<b.d?-1:1);if(ws.length){L.push('WEIGHT');const f=ws[0],l=ws[ws.length-1];L.push(ws.length>1?f.kg.toFixed(1)+' kg on '+fmtD(f.d)+' to '+l.kg.toFixed(1)+' kg on '+fmtD(l.d)+' ('+(l.kg-f.kg>0?'+':'')+(l.kg-f.kg).toFixed(1)+' kg)':l.kg.toFixed(1)+' kg on '+fmtD(l.d));L.push('')}
+  const lg=S.log.filter(x=>x.at>=ks[0]);if(lg.length){L.push('MEDICINE CHANGES');for(const x of lg.slice().reverse())L.push(fmtD(x.at)+': '+x.text);L.push('')}
+  L.push('Recorded by the patient in the DayTide app. Not a clinical record.');return L.join('\n')}
+
+/* ---------- set up ---------- */
+const whenTxt=i=>{const k=i.slot;return k&&k!=='custom'?slotName(k):i.time};
+function renderSetup(){
+  const s=S.settings;for(const [id,k] of [['sStart','eatStart'],['sEnd','eatEnd'],['sBed','bed'],['sCaf','cafHrs'],['sHt','height'],['sWk','wake'],['sBf','breakfast'],['sLu','lunch'],['sTe','tea']])$(id).value=s[k];
+  $('itemEd').innerHTML=S.items.length?slots().map(([k,arr,t])=>arr.map(i=>'<div class="line"><span><b>'+esc(whenTxt(i))+'</b> '+esc(i.name)+(i.dose?' <span class="mute">· '+esc(i.dose)+'</span>':'')+(i.dosette?' <span class="tag">Dosette</span>':'')+(i.cd?' <span class="tag">Controlled</span>':'')+'</span><span><button class="chip" data-edi="'+esc(i.id)+'">Edit</button> <button class="chip" data-deli="'+esc(i.id)+'">Remove</button></span></div>').join('')).join(''):'<div class="empty">Nothing added yet.</div>';
+  $('prnEd').innerHTML=S.prn.length?S.prn.map(p=>'<div class="line"><span><b>'+esc(p.name)+'</b> <span class="mute">limit '+(p.max||'none')+(p.flare>0?', flare '+p.flare:'')+(p.gap?', '+p.gap+' h apart':'')+'</span></span><span><button class="chip" data-edp="'+esc(p.id)+'">Edit</button> <button class="chip" data-delp="'+esc(p.id)+'">Remove</button></span></div>').join(''):'<div class="empty">Nothing added yet.</div>';
+  $('logList').innerHTML=S.log.length?S.log.slice(0,20).map(x=>'<div class="line"><span class="small"><b>'+esc(fmtD(x.at))+'</b> '+esc(x.text)+'</span></div>').join(''):'<div class="mute small">No changes recorded yet. Changes are added here when you add, edit or remove a medicine.</div>';
+  const e=S.emergency;for(const k of Object.keys(blank().emergency))if(k!=='conditions')$('em_'+k).value=e[k]||'';
+  $('sCountry').innerHTML=Object.entries(COUNTRIES).map(([c,v])=>'<option value="'+c+'"'+(S.settings.country===c?' selected':'')+'>'+esc(v.n)+'</option>').join('');
+  $('sLang').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'"'+(S.settings.lang===c?' selected':'')+'>'+n+'</option>').join('');
+  const mset=(id,k,opts)=>{const v=mealN(k),std=opts.includes(v);$(id).innerHTML=opts.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'<option value="other"'+(std?'':' selected')+'>Other</option>';$(id+'o').hidden=std;$(id+'o').value=std?'':v};
+  mset('mnB','breakfast',['Breakfast']);mset('mnL','lunch',['Lunch','Dinner']);mset('mnT','tea',['Tea','Dinner','Supper']);
+  $('themeSel').value=S.settings.theme||'auto';$('fastOn').checked=S.settings.fasting!==false;$('wUnit').value=S.settings.wUnit||'kg';$('fastFields').hidden=S.settings.fasting===false;
+  const wo={prebreakfast:'On waking, before '+mealN('breakfast').toLowerCase(),breakfast:'With '+mealN('breakfast').toLowerCase(),prelunch:'Before '+mealN('lunch').toLowerCase(),lunch:'With '+mealN('lunch').toLowerCase(),pretea:'Before '+mealN('tea').toLowerCase(),tea:'With '+mealN('tea').toLowerCase()};for(const o of $('iWhen').options)if(wo[o.value])o.textContent=wo[o.value];
+  $('condList').innerHTML=S.conditions.length?S.conditions.map((c,ix)=>'<div class="line"><span>'+esc(c)+'</span><button class="chip" data-condel="'+ix+'" aria-label="Remove">×</button></div>').join(''):'<div class="mute small">No conditions added.</div>'}
+
+/* ---------- emergency card ---------- */
+function emergencyText(){const e=S.emergency,L=['EMERGENCY MEDICAL INFORMATION','In an emergency call '+ctry().em,''];
+  if(e.name)L.push('Name: '+e.name);if(e.dob)L.push('Date of birth: '+e.dob);const cl=S.conditions.length?S.conditions.join('; '):e.conditions;if(cl)L.push('Conditions: '+cl);L.push('Allergies and intolerances: '+(e.allergies||'None recorded'));if(e.devices)L.push('Devices and aids: '+e.devices);
+  L.push('','REGULAR MEDICINES');const seen={};for(const i of S.items){const k=skey(i.name)+'|'+(i.dose||'');(seen[k]=seen[k]||{i,w:[]}).w.push(whenTxt(i))}for(const v of Object.values(seen))L.push('- '+v.i.name+(v.i.dose?', '+v.i.dose:'')+' ('+v.w.join(', ')+')'+(v.i.cd?' [controlled drug]':''));
+  if(S.prn.length){L.push('','WHEN-NEEDED MEDICINES');for(const p of S.prn)L.push('- '+p.name+(p.dose?', '+p.dose+' each time':'')+(p.max?', up to '+p.max+' a day':'')+(p.flare?' ('+p.flare+' on flare days)':'')+(p.cd?' [controlled drug]':''))}
+  L.push('');if(e.gp)L.push('GP: '+e.gp);if(e.pharmacy)L.push('Pharmacy: '+e.pharmacy);if(e.nok)L.push('Next of kin: '+e.nok);if(e.notes)L.push('Notes: '+e.notes);
+  L.push('','Updated '+fmtD(today())+' from the DayTide app.');return L.join('\n')}
+function showEmergency(on){$('emerg').hidden=!on;$('appMain').hidden=on;if(on){$('emText').textContent=emergencyText();try{window.scrollTo(0,0)}catch(e){}}}
+
+/* ---------- reminders (.ics) ---------- */
+function icsText(withDrinks){const t=today().replace(/-/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DayTide//EN','CALSCALE:GREGORIAN'];
+  const ev=(id,time,title,rule,date)=>{L.push('BEGIN:VEVENT','UID:ft-'+id+'-'+t+'@fasttrack','DTSTAMP:'+t+'T000000','DTSTART:'+(date||t)+'T'+time.replace(':','')+'00','SUMMARY:'+title,'RRULE:'+rule,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0M','END:VALARM','END:VEVENT')};
+  const plan={};for(const i of S.items){const k=i.slot&&i.slot!=='custom'?i.slot:'c'+i.time;const tm=i.slot==='bed'?S.settings.bed:i.slot==='prebreakfast'?S.settings.wake:i.slot&&i.slot.startsWith('pre')?hm(mins(S.settings[i.slot.slice(3)])-15):i.slot&&i.slot!=='custom'?S.settings[i.slot]:i.time;(plan[k]=plan[k]||{tm,n:0,lab:i.slot&&i.slot!=='custom'?slotName(i.slot):i.time}).n++}
+  for(const [k,v] of Object.entries(plan))ev('dose-'+k.replace(/[^a-z0-9]/gi,''),v.tm,'Medicines: '+v.lab+' ('+v.n+')','FREQ=DAILY');
+  if(withDrinks){for(let m=mins(S.settings.wake)+120;m<mins(S.settings.bed);m+=120)ev('drink'+m,hm(m),'Have a drink and log it','FREQ=DAILY')}
+  if(S.dos.on){const r=dosRem();let dt=today();if(r!=null){const dueBy=addDays(today(),Math.max(0,r-7));dt=dueBy;for(let i=0;i<7;i++){if(new Date(dt+'T12:00').getDay()===Number(S.dos.collectDay))break;dt=addDays(dt,1)}}
+    ev('dosette','10:00','Dosette collection day',S.dos.cycle%7===0?'FREQ=WEEKLY;INTERVAL='+(S.dos.cycle/7):'FREQ=DAILY;INTERVAL='+S.dos.cycle,dt.replace(/-/g,''))}
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+function shareFile(text,name,type,msgEl,fallback){try{const f=new File([text],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(()=>{msgEl.textContent='Shared. Choose your calendar or cloud app.'},err=>{if(err&&err.name==='AbortError')msgEl.textContent='Cancelled.';else fallback()});return}
+  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msgEl.textContent='Saved to your Downloads as '+name+'.'}catch(err){fallback()}}
+
+/* ---------- read aloud ---------- */
+function speak(){const d=day(),nm=nowMin(),g=slots().find(([k,arr,t])=>arr.some(i=>!d.ticks[i.id])&&mins(t)>=nm-60);
+  const txt=!g?'All your regular doses are done for today.':gLabel(g[0],g[2]).replace(' · ',' at ')+'. '+(slotNote[g[0]]?slotNote[g[0]]+'. ':'')+g[1].filter(i=>!d.ticks[i.id]).map(i=>i.name.replace(/(\d) ?mg/g,'$1 milligrams').replace(/(\d) ?IU/g,'$1 units')+(i.dose?', '+i.dose:'')).join('. ')+'.';
+  try{if(!('speechSynthesis' in window))throw 0;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=LOC();u.rate=0.9;const v=speechSynthesis.getVoices().find(x=>/en-GB/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);$('speakMsg').textContent=''}catch(e){$('speakMsg').textContent='Reading aloud isn\'t available here. It will work in the Android version.'}}
+
+/* ---------- onboarding ---------- */
+let obStep=0,obCount=4;
+function alertOb(m){const p=document.createElement('p');p.className='redbox';p.textContent=m;$('obBody').appendChild(p)}
+function renderOnboard(){const show=!S.settings.onboarded;$('onboard').hidden=!show;if(!show)return;const s=S.settings;
+  const steps=[
+   '<h2>Welcome to DayTide</h2><label style="display:block;margin-top:10px">Your country<select id="ob_country">'+Object.entries(COUNTRIES).map(([c,v])=>'<option value="'+c+'"'+(s.country===c?' selected':'')+'>'+esc(v.n)+'</option>').join('')+'</select></label><p>A simple daily tracker for your medicines, supplements, drinks and weight, with an optional eating window.</p><p class="mute">Everything stays on this phone. Nothing is sent anywhere.</p><p class="warnbox">DayTide is a reminder and record tool, not medical advice. Always follow your prescription labels and your doctor or pharmacist.</p>',
+   '<h2>Your usual day</h2><p class="mute">You can change these any time in Set up.</p><div class="grid2"><label>Wake up<input type="time" id="ob_wake" value="'+s.wake+'"></label><label>Breakfast<input type="time" id="ob_breakfast" value="'+s.breakfast+'"></label><label>Midday meal<input type="time" id="ob_lunch" value="'+s.lunch+'"></label><label>Evening meal<input type="time" id="ob_tea" value="'+s.tea+'"></label><label>Bedtime<input type="time" id="ob_bed" value="'+s.bed+'"></label><label>Track fasting?<select id="ob_fast"><option value="1"'+(s.fasting!==false?' selected':'')+'>Yes</option><option value="0"'+(s.fasting===false?' selected':'')+'>No, just medicines</option></select></label><label>Hours you eat each day (if fasting)<select id="ob_eat">'+[8,10,12].map(n=>'<option value="'+n+'"'+(eatLenSet()===n*60?' selected':'')+'>'+n+' hours</option>').join('')+'</select></label><label>Midday meal is called<select id="ob_lunch_n">'+['Lunch','Dinner'].map(o=>'<option'+(mealN('lunch')===o?' selected':'')+'>'+o+'</option>').join('')+'</select></label><label>Evening meal is called<select id="ob_tea_n">'+['Tea','Dinner','Supper'].map(o=>'<option'+(mealN('tea')===o?' selected':'')+'>'+o+'</option>').join('')+'</select></label></div>',
+   '<h2>Your medicines</h2><p>Next, add each medicine and supplement in <b>Set up</b>: its name, dose and when you take it.</p><p class="mute">Tick "In my dosette box" for anything the pharmacy packs for you. Add painkillers and inhalers under "When-needed medicines".</p>',
+   '<h2>This is an early test version</h2><p>Thank you for testing DayTide. Things may not always work as they should.</p><p>If something goes wrong, looks odd, or you have an idea, tap <b>Send feedback</b> at the top of the screen. It opens an email to the developer.</p><p class="mute">Please don\'t put medical details in your feedback unless you choose to.</p>',
+   '<h2>Keep a backup</h2><p>Your data lives only on this phone. Now and then, go to <b>Set up</b>, then <b>Backup</b>, and save a copy to Google Drive, OneDrive, iCloud or Dropbox.</p><p>That\'s it. You\'re ready.</p>'];
+  obCount=steps.length;$('obBody').innerHTML=steps[obStep]+'<div class="row" style="margin-top:16px">'+(obStep?'<button data-ob="back">Back</button>':'')+'<button class="pri" data-ob="next">'+(obStep<steps.length-1?'Next':'Start using DayTide')+'</button></div><p class="mute small">Step '+(obStep+1)+' of '+steps.length+'</p>'}
+
+/* ---------- render all ---------- */
+const moodLog=d=>{if(!Array.isArray(d.moodLog)){d.moodLog=[];if(typeof d.mood==='number')d.moodLog.push({t:'12:00',v:d.mood})}return d.moodLog};
+const logOf=(d,k)=>k==='pain'?painLog(d):moodLog(d);
+const mixC=(a,b,t)=>{const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return 'rgb('+A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')+')'};
+function faceSVG(kind,v){const t=Math.max(0,Math.min(10,v))/10,ink='#2C2C2C';let fill,smile,brow;
+  if(kind==='mood'){fill=t<0.5?mixC('#85B7EB','#FAC775',t*2):mixC('#FAC775','#EF9F27',(t-0.5)*2);smile=(t-0.5)*2;brow=0}
+  else{fill=t<0.5?mixC('#97C459','#FAC775',t*2):mixC('#FAC775','#F09595',(t-0.5)*2);smile=(0.5-t)*1.6;brow=t}
+  const my=68,cy=my+smile*16,eyeY=40;let eyes;
+  if(kind==='pain'&&t>0.7)eyes='<path d="M30 '+(eyeY-4)+' L40 '+eyeY+' L30 '+(eyeY+4)+'" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 '+(eyeY-4)+' L60 '+eyeY+' L70 '+(eyeY+4)+'" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+  else eyes='<circle cx="35" cy="'+eyeY+'" r="5" fill="'+ink+'"/><circle cx="65" cy="'+eyeY+'" r="5" fill="'+ink+'"/>';
+  const b=kind==='pain'&&brow>0.3?'<path d="M26 '+(28+brow*2)+' L42 '+(30-brow*6)+'" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/><path d="M74 '+(28+brow*2)+' L58 '+(30-brow*6)+'" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>':(kind==='mood'&&t<0.3?'<path d="M27 30 L42 '+(27-(0.3-t)*10)+'" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/><path d="M73 30 L58 '+(27-(0.3-t)*10)+'" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>':'');
+  return '<circle cx="50" cy="50" r="46" fill="'+fill+'" stroke="'+ink+'" stroke-width="3"/>'+b+eyes+'<path d="M30 '+my+' Q50 '+cy.toFixed(1)+' 70 '+my+'" fill="none" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>'}
+let slotOv={};
+function slotOpen(k,left,groups){if(k in slotOv)return slotOv[k];if(k!=='prebreakfast'&&k!=='breakfast')return false;if(!left)return false;const L=groups.find(x=>x[0]==='lunch');const lt=L?mins(L[2]):12*60;return nowMin()<lt}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){slotOv={}}else{renderDoses()}});
+let editLog=null,undoA=null,undoT=null,editPG=null;
+function setUndo(a,msg){undoA=a;clearTimeout(undoT);const b=$('undoBar');if(!b)return;$('undoMsg').textContent='Recorded: '+msg;b.hidden=false;undoT=setTimeout(()=>{undoA=null;b.hidden=true},10000)}
+function doUndo(){const a=undoA,d=day();undoA=null;clearTimeout(undoT);$('undoBar').hidden=true;if(!a)return;
+  if(a.k==='prn'){const L=d.prn[a.pid]||[],ix=L.lastIndexOf(a.T);if(ix>=0){L.splice(ix,1);const p=S.prn.find(x=>x.id===a.pid);if(p)adjStock(p.name,1)}}
+  if(a.k==='ticks'){for(const id of a.ids)if(d.ticks[id]){delete d.ticks[id];const i=S.items.find(x=>x.id===id);if(i)adjItem(i,unitsOf(i))}syncBf(d)}
+  painAsk=null;save();tick();renderDoses();renderStock()}
+const unitW=(p,n)=>{const m=String(p.dose||'').match(/^\s*[\d.]+\s+([a-z]+)/i);let w=m?m[1].toLowerCase():'dose';w=w.replace(/s$/,'');return n===1?w:w+'s'};
+const groupsOf=L=>{const G=[];for(const t of L){const g=G.find(x=>x.t===t);if(g)g.n++;else G.push({t,n:1})}return G};
+function stripCount(p){const S1=$(p+'Strips'),P1=$(p+'Per'),L1=$(p+'Loose');if(!S1)return null;const n=Number(S1.value)||0,per=Number(P1.value)||0,lo=Number(L1.value)||0;if(S1.value===''&&L1.value==='')return null;if(n&&!per)return null;return n*per+lo}
+function stripShow(p){const el=$(p+'Tot');if(!el)return;const n=Number($(p+'Strips').value)||0,per=Number($(p+'Per').value)||0,lo=Number($(p+'Loose').value)||0,t=stripCount(p);el.textContent=t==null?(n&&!per?'How many in each strip?':''):(n?n+' × '+per:'')+(lo?(n?' + ':'')+lo+' loose':'')+' = '+t+' tablets'}
+function renderMood(){const d=day();
+  for(const k of ['mood','pain']){const L=logOf(d,k),r=$(k+'R');
+    if(document.activeElement!==r){const last=L.length?L[L.length-1].v:(k==='mood'?5:0);r.value=last}
+    $(k+'Face').innerHTML=faceSVG(k,Number(r.value));$(k+'Num').textContent=Math.round(Number(r.value));
+    if(!L.length){$(k+'Sum').textContent=k==='mood'?'No mood scores yet today. Slide or tap to log one.':'No pain scores yet today. Slide or tap to log one.';$(k+'List').innerHTML='';continue}
+    const ex=k==='pain'?L.reduce((a,x)=>x.v>a.v?x:a,L[0]):L.reduce((a,x)=>x.v<a.v?x:a,L[0]),av=L.reduce((a,x)=>a+x.v,0)/L.length;
+    $(k+'Sum').innerHTML=(k==='pain'?'Highest: ':'Lowest: ')+'<b>'+ex.v+' at '+esc(ex.t)+'</b> · Average: <b>'+av.toFixed(1)+'</b>';
+    $(k+'List').innerHTML=L.map((x,ix)=>editLog&&editLog.k===k&&editLog.ix===ix?'<span class="row" style="margin:0"><input type="time" id="leT" value="'+esc(x.t)+'" style="max-width:120px"><select id="leV" style="max-width:80px">'+[...Array(11).keys()].map(n=>'<option'+(n===x.v?' selected':'')+'>'+n+'</option>').join('')+'</select><button class="chip pri" data-lesave="'+k+'|'+ix+'">Save</button><button class="chip" data-ledel="'+k+'|'+ix+'">Delete</button><button class="chip" data-lecancel="1">Cancel</button></span>':'<button class="chip" data-le="'+k+'|'+ix+'">'+esc(x.t)+': '+x.v+'</button>').join('')}}
+/* ---------- quadrant charts ---------- */
+let qSel=null;
+const avgA=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function dayStats(k){const d=S.days[k];if(!d||d.away)return null;const P=Array.isArray(d.painLog)&&d.painLog.length?d.painLog:(typeof d.pain==='number'?[{t:'',v:d.pain}]:[]);const M=Array.isArray(d.moodLog)&&d.moodLog.length?d.moodLog:(typeof d.mood==='number'?[{t:'',v:d.mood}]:[]);if(!P.length||!M.length)return null;
+  const ph=P.reduce((a,x)=>x.v>a.v?x:a,P[0]),ml=M.reduce((a,x)=>x.v<a.v?x:a,M[0]);return{k,worst:{m:ml.v,mt:ml.t,p:ph.v,pt:ph.t},avg:{m:avgA(M.map(x=>x.v)),p:avgA(P.map(x=>x.v))}}}
+const QN=[['good mood with low pain',(m,p)=>m>=5&&p<5],['good mood with high pain',(m,p)=>m>=5&&p>=5],['low mood with low pain',(m,p)=>m<5&&p<5],['low mood with high pain',(m,p)=>m<5&&p>=5]];
+function quadLine(st,key){const n=st.length;return QN.map(([lab,f])=>[lab,st.filter(x=>f(x[key].m,x[key].p)).length]).sort((a,b)=>b[1]-a[1]).map(([lab,c])=>Math.round(c/n*100)+'% '+lab).join(', ')}
+function chartSVG(st,key){const X=m=>30+m*32,Y=p=>20+p*32;let g='';
+  st.forEach((x,i)=>{const o=0.35+0.65*(st.length>1?i/(st.length-1):1),sel=qSel===x.k,dim=qSel&&!sel;g+='<circle data-qday="'+x.k+'" cx="'+X(x[key].m).toFixed(1)+'" cy="'+Y(x[key].p).toFixed(1)+'" r="'+(sel?10:7)+'" fill="var(--fast)" fill-opacity="'+(dim?0.15:o).toFixed(2)+'" stroke="'+(sel?'var(--ink)':'var(--card)')+'" stroke-width="'+(sel?3:2)+'" style="cursor:pointer"><title>'+esc(fmtDS(x.k))+'</title></circle>'});
+  return '<svg viewBox="0 0 380 382" width="100%" role="img" aria-label="Quadrant chart of mood against pain"><rect x="190" y="20" width="160" height="160" fill="#639922" fill-opacity=".16"/><rect x="30" y="20" width="160" height="160" fill="#878787" fill-opacity=".12"/><rect x="190" y="180" width="160" height="160" fill="#BA7517" fill-opacity=".16"/><rect x="30" y="180" width="160" height="160" fill="#E24B4A" fill-opacity=".16"/><rect x="30" y="20" width="320" height="320" fill="none" stroke="var(--line)"/><line x1="190" y1="20" x2="190" y2="340" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="30" y1="180" x2="350" y2="180" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"/>'
+   +'<g font-size="12" fill="var(--mute)"><text x="36" y="36">Low mood, low pain</text><text x="344" y="36" text-anchor="end">Good mood, low pain</text><text x="36" y="332">Low mood, high pain</text><text x="344" y="332" text-anchor="end">Good mood, high pain</text><text x="30" y="356">0</text><text x="190" y="356" text-anchor="middle">5</text><text x="350" y="356" text-anchor="end">10</text><text x="22" y="28" text-anchor="end">0</text><text x="22" y="184" text-anchor="end">5</text><text x="22" y="340" text-anchor="end">10</text></g>'
+   +'<g font-size="13" fill="var(--ink)"><text x="190" y="376" text-anchor="middle">Mood (0 very low to 10 very good)</text><text x="10" y="180" text-anchor="middle" transform="rotate(-90 10 180)">Pain (0 none, down to 10 worst)</text></g>'+g+'</svg>'}
+function renderCharts(){const n=Number($('rDays').value)||28,st=rangeKeys(n).map(dayStats).filter(Boolean);
+  if(st.length<1){$('charts').innerHTML='<div class="empty">Log your mood and pain on a few days, and two charts will appear here.</div>';return}
+  if(qSel&&!st.some(x=>x.k===qSel))qSel=null;
+  const sel=st.find(x=>x.k===qSel);
+  let h='<h3>Worst of each day</h3><p class="mute small" style="margin:4px 0 0">Lowest mood against highest pain. Darker dots are more recent. Tap a dot to see that day.</p>'+chartSVG(st,'worst')+'<p class="small" style="margin:0">'+esc(quadLine(st,'worst'))+'</p>';
+  if(sel)h+='<div class="card" style="border-color:var(--ink)"><b>'+esc(fmtDS(sel.k))+'</b><div class="small">Worst: mood <b>'+sel.worst.m+'</b>'+(sel.worst.mt?' at '+esc(sel.worst.mt):'')+', pain <b>'+sel.worst.p+'</b>'+(sel.worst.pt?' at '+esc(sel.worst.pt):'')+'</div><div class="small">Average: mood <b>'+sel.avg.m.toFixed(1)+'</b>, pain <b>'+sel.avg.p.toFixed(1)+'</b></div><button class="chip" data-qclear="1" style="margin-top:6px">Clear</button></div>';
+  h+='<h3 style="margin-top:20px">Daily averages</h3><p class="mute small" style="margin:4px 0 0">Average mood against average pain.</p>'+chartSVG(st,'avg')+'<p class="small" style="margin:0">'+esc(quadLine(st,'avg'))+'</p>';
+  h+='<div class="row">'+st.slice().reverse().slice(0,14).map(x=>'<button class="chip'+(qSel===x.k?' pri':'')+'" data-qday="'+x.k+'">'+esc(fmtDS(x.k))+'</button>').join('')+'</div><p class="mute small" style="margin:6px 0 0">A score of 5 counts as good mood or high pain.</p>';
+  $('charts').innerHTML=h}
+function applyTheme(){const t=S.settings.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
+function renderAll(){applyTheme();autoWake();painLog(day());moodLog(day());const d=day();d.win={s:eff('eatStart'),e:eff('eatEnd')};tick();renderDoses();renderDrinks();renderWeight();renderStock();renderTrips();renderSetup();$('report').textContent=buildReport();renderCharts();renderMood();renderOnboard();save()}
+
+/* ---------- events ---------- */
+let editI=null,editP=null,armed=null;
+function arm(id,label,btn){if(armed===id){armed=null;return true}armed=id;btn.dataset.orig=btn.dataset.orig||btn.textContent;btn.textContent=label;setTimeout(()=>{if(armed===id){armed=null;btn.textContent=btn.dataset.orig}},4000);return false}
+const TABS=['doses','drinks','stock','weight','trips','report','setup'];
+function showTab(t){document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===t));for(const x of TABS)$('tab-'+x).hidden=x!==t;if(t==='report'){$('report').textContent=buildReport();renderCharts()}}
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-act="undoLast"]')){doUndo();return}
+  const sl=e.target.closest('[data-slot]');if(sl){const k=sl.dataset.slot,g=slots().find(x=>x[0]===k),d0=day(),left=g?g[1].filter(i=>!d0.ticks[i.id]).length:0;slotOv[k]=!slotOpen(k,left,slots());renderDoses();return}
+  const qd=e.target.closest('[data-qday]');if(qd){qSel=qSel===qd.dataset.qday?null:qd.dataset.qday;renderCharts();return}
+  if(e.target.closest('#charts svg')&&qSel){qSel=null;renderCharts();return}
+  const b=e.target.closest('button');if(!b)return;const d=day(),ds=b.dataset;
+  if(ds.tab){showTab(ds.tab);return}
+  if(ds.ob){if(ds.ob==='back'){obStep=Math.max(0,obStep-1);renderOnboard();return}
+    if(obStep===0){const c=$('ob_country').value;S.settings.country=c;S.settings.lang=(COUNTRIES[c]||COUNTRIES.GB).lang}
+    if(obStep===1){const s=S.settings;const ln=$('ob_lunch_n').value,tn=$('ob_tea_n').value;if(ln===tn){alertOb('Each meal needs a different name.');return}s.meals={breakfast:mealN('breakfast'),lunch:ln,tea:tn};s.fasting=$('ob_fast').value==='1';for(const k of ['wake','breakfast','lunch','tea','bed']){const v=$('ob_'+k).value;if(v)s[k]=v}s.eatStart=s.breakfast;s.eatEnd=hm(mins(s.breakfast)+Number($('ob_eat').value)*60);const d0=day();delete d0.shift;delete d0.wakeAt;delete d0.wakeSrc;delete d0.bfAt}
+    if(obStep<obCount-1){obStep++;renderOnboard();return}S.settings.onboarded=true;save();renderAll();showTab('setup');return}
+  if(ds.prn){const p=S.prn.find(x=>x.id===ds.prn);if(!p)return;const T=nowHM();if(!confirmOrWarn('n:'+p.id,prnCheck(p,d,mins(T))))return;(d.prn[p.id]=d.prn[p.id]||[]).push(T);d.prn[p.id].sort();adjStock(p.name,-1);askPain(p.id);setUndo({k:'prn',pid:p.id,T},p.name+' at '+T);save();renderDoses();renderStock();return}
+  if(ds.pm){const p=S.prn.find(x=>x.id===ds.pm);if(p){const T=groupTime(ds.pk,d);if(!confirmOrWarn('m:'+p.id+':'+ds.pk,prnCheck(p,d,mins(T))))return;(d.prn[p.id]=d.prn[p.id]||[]).push(T);d.prn[p.id].sort();adjStock(p.name,-1);askPain(p.id);setUndo({k:'prn',pid:p.id,T},p.name+' at '+T);save();renderDoses();renderStock()}return}
+  if(ds.pain!=null){painLog(d).push({t:nowHM(),v:Number(ds.pain)});painLog(d).sort((a,b)=>a.t<b.t?-1:1);save();renderMood();return}
+  if(ds.painafter){const [v,pid]=ds.painafter.split('|');painLog(d).push({t:nowHM(),v:Number(v),after:pid});painLog(d).sort((a,b)=>a.t<b.t?-1:1);painAsk=null;save();renderDoses();renderMood();return}
+  if(ds.le){const [k,ix]=ds.le.split('|');editLog={k,ix:Number(ix)};renderMood();return}
+  if(ds.lecancel){editLog=null;renderMood();return}
+  if(ds.lesave){const [k,ix]=ds.lesave.split('|'),L=logOf(d,k),x=L[Number(ix)];if(x){x.t=$('leT').value||x.t;x.v=Number($('leV').value);L.sort((a,b)=>a.t<b.t?-1:1)}editLog=null;save();renderMood();return}
+  if(ds.ledel){const [k,ix]=ds.ledel.split('|');logOf(d,k).splice(Number(ix),1);editLog=null;save();renderMood();return}
+  if(ds.pg){const [pid,t]=ds.pg.split('|');editPG={pid,t};renderDoses();return}
+  if(ds.pgcancel){editPG=null;renderDoses();return}
+  if(ds.pgsave||ds.pgdel){const [pid,t]=(ds.pgsave||ds.pgdel).split('|'),p=S.prn.find(x=>x.id===pid),L=d.prn[pid]||[];const old=L.filter(x=>x===t).length,nt=ds.pgdel?t:($('pgT').value||t),nn=ds.pgdel?0:Number($('pgN').value)||0;d.prn[pid]=L.filter(x=>x!==t).concat(Array(nn).fill(nt)).sort();if(p)adjStock(p.name,old-nn);editPG=null;save();renderDoses();renderStock();return}
+  if(ds.qclear){qSel=null;renderCharts();return}
+  if(ds.condel!=null){S.conditions.splice(Number(ds.condel),1);save();renderSetup();return}
+  if(ds.unprn){const a=d.prn[ds.unprn]||[];if(a.length){a.pop();const p=S.prn.find(x=>x.id===ds.unprn);if(p)adjStock(p.name,1)}save();renderDoses();renderStock();return}
+  if(ds.pt){const [pid,ix]=ds.pt.split('|');editPT={pid,ix:Number(ix)};renderDoses();return}
+  if(ds.ptcancel){editPT=null;renderDoses();return}
+  if(ds.ptsave){const [pid,ix]=ds.ptsave.split('|'),v=$('ptIn').value,a=d.prn[pid]||[];if(v&&a[ix]!=null){a[Number(ix)]=v;a.sort()}editPT=null;save();renderDoses();return}
+  if(ds.ptdel){const [pid,ix]=ds.ptdel.split('|'),a=d.prn[pid]||[];if(a[ix]!=null){a.splice(Number(ix),1);const p=S.prn.find(x=>x.id===pid);if(p)adjStock(p.name,1)}editPT=null;save();renderDoses();renderStock();return}
+  if(ds.all){const g=slots().find(x=>x[0]===ds.all);if(g){const t=nowHM(),ids=[];for(const i of g[1])if(!d.ticks[i.id]){d.ticks[i.id]=t;adjItem(i,-unitsOf(i));ids.push(i.id)}if(ids.length)setUndo({k:'ticks',ids},pl(ids.length,'item')+' ticked at '+t);syncBf(d);save();tick();renderDoses();renderStock()}return}
+  if(ds.keep){const [kind,id]=ds.keep.split(':'),o=(kind==='prn'?S.prn:S.items).find(x=>x.id===id);if(o){const k=skey(o.name);for(const x of [...S.items,...S.prn])if(skey(x.name)===k)x.keepUntil=addDays(today(),60)}save();renderDoses();return}
+  if(ds.unlist){const [kind,id]=ds.unlist.split(':');if(!arm('ul'+id,'Tap again to remove',b))return;const o=(kind==='prn'?S.prn:S.items).find(x=>x.id===id);if(o){const k=skey(o.name);if(kind==='prn')S.prn=S.prn.filter(x=>x.id!==id);else S.items=S.items.filter(x=>skey(x.name)!==k);logChange('Removed '+o.name+' from list (not used for 2 months)')}save();renderAll();return}
+  if(ds.drk){const ml=Number(S.settings.sizes[ds.drs])||0;d.drinks.push({t:nowHM(),type:ds.drk,ml});save();const late=(ds.drk==='coffee'||ds.drk==='tea')&&nowMin()>=cutoff();renderDrinks(late?'It is past your caffeine cut-off. Decaf from now on will help your sleep.':'');return}
+  if(ds.delw){S.weights=S.weights.filter(x=>x.id!==ds.delw);save();renderWeight();return}
+  if(ds.deli){const i=S.items.find(x=>x.id===ds.deli);if(!arm('di'+ds.deli,'Tap again',b))return;S.items=S.items.filter(x=>x.id!==ds.deli);if(i)logChange('Removed '+i.name+(i.dose?' '+i.dose:'')+' ('+whenTxt(i)+')');save();renderAll();return}
+  if(ds.delp){const p=S.prn.find(x=>x.id===ds.delp);if(!arm('dp'+ds.delp,'Tap again',b))return;S.prn=S.prn.filter(x=>x.id!==ds.delp);if(p)logChange('Removed '+p.name);save();renderAll();return}
+  if(ds.edi){const i=S.items.find(x=>x.id===ds.edi);if(!i)return;editI=i.id;$('iName').value=i.name;$('iDose').value=i.dose||'';$('iTime').value=i.time||'';$('iWhen').value=i.slot||'custom';$('iTimeL').hidden=$('iFoodL').hidden=$('iWhen').value!=='custom';$('iKind').value=i.kind||'med';$('iUnits').value=i.units??'';$('iFood').checked=!!i.food;$('iDos').checked=!!i.dosette;$('iCd').checked=!!i.cd;$('iNotes').value=i.notes||'';$('iWho').value='';$('itemFormTitle').textContent='Edit item';($('itemForm').scrollIntoView&&$('itemForm').scrollIntoView({behavior:'smooth'}));return}
+  if(ds.edp){const p=S.prn.find(x=>x.id===ds.edp);if(!p)return;editP=p.id;$('pName').value=p.name;$('pDose').value=p.dose||'';$('pMax').value=p.max;$('pFlare').value=p.flare||'';$('pUsual').value=p.usual||'';$('pMonth').value=p.monthDays||'';$('pGap').value=p.gap||'';$('pPer').value=p.per||'';$('pCd').checked=!!p.cd;$('pNotes').value=p.notes||'';$('pWho').value='';$('prnFormTitle').textContent='Edit when-needed medicine';($('prnForm').scrollIntoView&&$('prnForm').scrollIntoView({behavior:'smooth'}));return}
+  if(ds.sp){const [t,k]=ds.sp.split('|');openSP=openSP&&openSP.k===k&&openSP.t===t?null:{t,k};renderStock();return}
+  if(ds.boxadd){const [k,n]=ds.boxadd.split('|'),sc=stripCount('bx'),q=n==='strips'?sc:n==='other'?Number($('boxOther').value):Number(n);if(!(q>0)){if(n==='strips')$('bxTot').textContent='Enter the number of strips and how many in each.';return}const st=stockEntry(k),ex=$('boxExp')?.value;if(n==='strips')st.strip=Number($('bxPer').value);st.qty=(typeof st.qty==='number'?st.qty:0)+q;if(ex&&(!st.exp||ex<st.exp||st.qty===q))st.exp=ex;openSP=null;save();renderStock();renderBanners();return}
+  if(ds.setqty){const sc=stripCount('st'),v=sc!=null?String(sc):$('setQty').value;const st=stockEntry(ds.setqty);if(sc!=null)st.strip=Number($('stPer').value);if(v==='')delete st.qty;else st.qty=Math.max(0,Number(v));openSP=null;save();renderStock();renderBanners();return}
+  if(ds.give){const n=Number($('giveQty').value)||0;if(n>0){const st=stockEntry(ds.give);if(typeof st.qty==='number')st.qty=Math.max(0,st.qty-n);d.given=d.given||{};d.given[ds.give]=(d.given[ds.give]||0)+n}openSP=null;save();renderStock();renderBanners();return}
+  if(ds.emadd){const n=Number($('emQty').value)||0;if(n>0){const st=stockEntry(ds.emadd);st.qty=(typeof st.qty==='number'?st.qty:0)+n}openSP=null;save();renderStock();renderBanners();return}
+  if(ds.dosadd){dosNorm();S.dos.days+=Number(ds.dosadd);S.dos.lastCollect=today();save();renderStock();renderBanners();return}
+  if(ds.unaway){if(S.days[ds.unaway])delete S.days[ds.unaway].away;save();renderStock();renderDoses();return}
+  if(ds.tripview){S.tripSel=ds.tripview;save();renderTrips();return}
+  if(ds.tripdel){if(!arm('td'+ds.tripdel,'Tap again',b))return;S.trips=S.trips.filter(x=>x.id!==ds.tripdel);save();renderTrips();renderBanners();return}
+  const a=ds.act;if(!a)return;
+  if(a==='resetShift'){d.shift=0;d.wakeAt=mins(S.settings.wake);d.wakeSrc='user';save();renderAll();return}
+  if(a==='acceptWake'){const sg=wakeSuggest();if(sg==null)return;const s=S.settings,dl=sg-mins(s.wake);for(const k of ['wake','breakfast','lunch','tea','eatStart','eatEnd'])s[k]=hm(mins(s[k])+dl);d.shift=typeof d.wakeAt==='number'?d.wakeAt-mins(s.wake):0;save();renderAll();return}
+  if(a==='dismissWake'){$('wakeTip').hidden=true;return}
+  if(a==='speak'){speak();return}
+  if(a==='skipPain'){painAsk=null;renderDoses();return}
+  if(a==='addCond'){const v=$('condIn').value.trim();if(v){S.conditions.push(v);$('condIn').value='';save();renderSetup()}return}
+  if(a==='saveLocale'){const s=S.settings,m={breakfast:$('mnB').value==='other'?$('mnBo').value.trim():$('mnB').value,lunch:$('mnL').value==='other'?$('mnLo').value.trim():$('mnL').value,tea:$('mnT').value==='other'?$('mnTo').value.trim():$('mnT').value};if(!m.breakfast||!m.lunch||!m.tea){$('locMsg').textContent='Please type a name for each meal.';return}const lc=Object.values(m).map(x=>x.toLowerCase());if(new Set(lc).size<3){$('locMsg').textContent='Each meal needs a different name.';return}s.meals=m;s.fasting=$('fastOn').checked;s.wUnit=$('wUnit').value;save();renderAll();$('locMsg').textContent='Saved.';return}
+  if(a==='emOpen'){showEmergency(true);return}
+  if(a==='emClose'){showEmergency(false);return}
+  if(a==='emCopy'){const txt=emergencyText();try{navigator.clipboard.writeText(txt).then(()=>$('emMsg').textContent='Copied.',()=>$('emMsg').textContent='Select the text and copy it.')}catch(err){$('emMsg').textContent='Select the text and copy it.'}return}
+  if(a==='saveEm'){for(const k of Object.keys(blank().emergency))S.emergency[k]=$('em_'+k).value.trim();save();$('emSaved').textContent='Saved.';return}
+  if(a==='undoDrink'){d.drinks.pop();save();renderDrinks();return}
+  if(a==='saveSizes'){const k=b.dataset.k,v=$('boxSizes').value.split(',').map(x=>parseInt(x)).filter(x=>x>0);stockEntry(k).sizes=v;save();renderStock();return}
+  if(a==='dosSet'){const n=(Number($('dosW').value)||0)*7+(Number($('dosD').value)||0);S.dos.days=n;S.dos.asOf=today();save();renderStock();renderBanners();return}
+  if(a==='addAway'){const f=$('awayFrom').value,t=$('awayTo').value||f;if(!f)return;let k=f,g=0;while(k<=t&&g<120){day(k).away=true;k=addDays(k,1);g++}save();renderStock();renderDoses();return}
+  if(a==='addTrip'){const f=$('tFrom').value,t=$('tTo').value;if(!f||!t||t<f){$('tMsg').textContent='Choose the dates you leave and come back.';return}const tr={id:uid(),from:f,to:t,where:$('tWhere').value.trim()};S.trips.push(tr);S.tripSel=tr.id;$('tMsg').textContent='';$('tWhere').value='';save();renderTrips();renderBanners();return}
+  if(a==='ics'){const txt=icsText($('icsDrinks').checked);shareFile(txt,'DayTide-reminders.ics','text/calendar',$('icsMsg'),()=>{$('icsMsg').textContent='This view can\'t save calendar files. It will work in the Android version, or ask Claude to add the reminders to your phone calendar.'});return}
+  if(a==='cancelItem'){editI=null;$('itemForm').reset();$('iTimeL').hidden=$('iFoodL').hidden=true;$('itemFormTitle').textContent='Add an item';return}
+  if(a==='cancelPrn'){editP=null;$('prnForm').reset();$('prnFormTitle').textContent='Add a when-needed medicine';return}
+  if(a==='saveSet'){const s=S.settings;s.eatStart=$('sStart').value||'08:00';s.eatEnd=$('sEnd').value||'18:00';s.bed=$('sBed').value||'22:00';s.cafHrs=Math.max(0,Number($('sCaf').value)||0);s.height=$('sHt').value;s.wake=$('sWk').value||s.wake;s.breakfast=$('sBf').value||s.breakfast;s.lunch=$('sLu').value||s.lunch;s.tea=$('sTe').value||s.tea;save();renderAll();$('setMsg').textContent='Saved.';return}
+  if(a==='addW'){const kg=S.settings.wUnit==='st'?((Number($('wSt').value)||0)*KG_ST+(Number($('wLb').value)||0)*KG_LB):parseFloat($('wKg').value),dt=$('wDate').value||today();if(!(kg>20&&kg<400)){$('wKg').focus();return}S.weights=S.weights.filter(x=>x.d!==dt);S.weights.push({id:uid(),d:dt,kg:Math.round(kg*10)/10});save();$('wKg').value='';$('wSt').value='';$('wLb').value='';renderWeight();return}
+  if(a==='copyReport'){const txt=buildReport();$('report').textContent=txt;try{navigator.clipboard.writeText(txt).then(()=>$('rMsg').textContent='Copied. Paste it into an email or the NHS App message.',()=>$('rMsg').textContent='Select the text below and copy it.')}catch(err){$('rMsg').textContent='Select the text below and copy it.'}return}
+  if(a==='saveFile'){const txt=JSON.stringify(S,null,1),name='DayTide-backup-'+today()+'.json';shareFile(txt,name,'application/json',$('copyMsg'),()=>{$('ioBox').value=txt;$('copyMsg').textContent='This view can\'t save files, so the backup is in the box below. Tap "Copy backup as text".'});return}
+  if(a==='copyOut'){const txt=JSON.stringify(S);$('ioBox').value=txt;try{navigator.clipboard.writeText(txt).then(()=>$('copyMsg').textContent='Copied. Paste it into a note or email to yourself.',()=>$('copyMsg').textContent='Shown in the box below. Select it and copy.')}catch(err){$('copyMsg').textContent='Shown in the box below. Select it and copy.'}return}
+  if(a==='loadIn'){let o;try{o=JSON.parse($('ioBox').value)}catch(err){$('ioMsg').textContent='That doesn\'t look like a DayTide backup.';return}if(!o||!Array.isArray(o.items)){$('ioMsg').textContent='That doesn\'t look like a DayTide backup.';return}if(!arm('load','Tap again to replace your data',b))return;b.textContent=b.dataset.orig;for(const i of o.items)if(!i.id)i.id=uid();for(const p of (o.prn||[]))if(!p.id)p.id=uid();S=fix(o);save();renderAll();$('ioMsg').textContent='Backup loaded.';$('ioBox').value='';return}
+  if(a==='wipe'){if(!arm('wipe','Tap again to delete everything',b))return;b.textContent=b.dataset.orig;S=blank();obStep=0;save();renderAll();$('ioMsg').textContent='All data cleared.';return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(/^(bx|st)(Strips|Per|Loose)$/.test(t.id)){stripShow(t.id.slice(0,2));return}if(t.id==='moodR'||t.id==='painR'){const k=t.id.slice(0,4);$(k+'Face').innerHTML=faceSVG(k,Number(t.value));$(k+'Num').textContent=Math.round(Number(t.value))}});
+document.addEventListener('change',e=>{
+  const t=e.target,d=day();
+  if(t.dataset.tick){const i=S.items.find(x=>x.id===t.dataset.tick);if(t.checked&&!d.ticks[t.dataset.tick]){d.ticks[t.dataset.tick]=nowHM();if(i){adjItem(i,-unitsOf(i));setUndo({k:'ticks',ids:[i.id]},i.name+' ticked')}}else if(!t.checked&&d.ticks[t.dataset.tick]){delete d.ticks[t.dataset.tick];if(i)adjItem(i,unitsOf(i))}syncBf(d);save();tick();renderDoses();renderStock();return}
+  if(t.dataset.had&&t.value){const g=slots().find(x=>x[0]===t.dataset.had);if(g)for(const i of g[1])if(d.ticks[i.id])d.ticks[i.id]=t.value;if(t.dataset.had==='breakfast')d.bfAt=mins(t.value);if(t.dataset.had==='tea')d.teaAt=mins(t.value);d.win={s:eff('eatStart'),e:eff('eatEnd')};save();tick();renderDoses();return}
+  if(t.id==='firstMeal'&&t.value){let sh=mins(t.value)-mins(S.settings.wake);if(sh>720)sh-=1440;if(sh<-720)sh+=1440;d.shift=sh;d.wakeAt=mins(t.value);d.wakeSrc='user';save();renderAll();return}
+  if(t.id==='themeSel'){S.settings.theme=t.value;save();applyTheme();renderCharts();return}
+  if(t.id==='moodR'||t.id==='painR'){const k=t.id.slice(0,4),v=Math.round(Number(t.value));t.value=v;const L=logOf(d,k);L.push({t:nowHM(),v});L.sort((a,b)=>a.t<b.t?-1:1);t.blur();save();renderMood();$(k+'Saved').textContent='Saved '+v+' at '+nowHM();clearTimeout(window['_sv'+k]);window['_sv'+k]=setTimeout(()=>{$(k+'Saved').textContent=''},4000);return}
+  if(t.id==='sCountry'){S.settings.country=t.value;S.settings.lang=(COUNTRIES[t.value]||COUNTRIES.GB).lang;save();renderAll();return}
+  if(t.id==='sLang'){S.settings.lang=t.value;save();renderAll();return}
+  if(t.id==='mnB'||t.id==='mnL'||t.id==='mnT'){$(t.id+'o').hidden=t.value!=='other';return}
+  if(t.id==='wUnit'){$('wStL').hidden=t.value!=='st';$('wKg').hidden=t.value==='st';return}
+  if(t.id==='flare'){d.flare=t.checked;save();renderDoses();return}
+  if(t.id==='awayT'){d.away=t.checked;save();renderDoses();renderStock();return}
+  if(t.id==='iWhen'){$('iTimeL').hidden=$('iFoodL').hidden=t.value!=='custom';return}
+  if(t.id==='rDays'){$('report').textContent=buildReport();renderCharts();return}
+  if(t.id==='reorderDays'){S.settings.reorderDays=Math.max(1,Number(t.value)||10);save();renderStock();renderBanners();return}
+  if(t.id==='dosOn'){if(t.checked&&S.dos.days==null){S.dos.asOf=null}S.dos.on=t.checked;save();renderAll();return}
+  if(t.id==='dosCycle'||t.id==='dosStart'||t.id==='dosColl'){S.dos[{dosCycle:'cycle',dosStart:'startDay',dosColl:'collectDay'}[t.id]]=Number(t.value);save();renderStock();renderBanners();return}
+  if(t.id&&t.id.startsWith('sz_')){S.settings.sizes[t.id.slice(3)]=Math.max(1,Number(t.value)||1);save();renderDrinks();return}
+  if(t.id==='fileIn'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('ioBox').value=String(r.result||'');$('ioMsg').textContent='Backup file read. Tap "Load pasted backup" twice to restore it.'};r.onerror=()=>{$('ioMsg').textContent='Could not read that file.'};r.readAsText(f);t.value='';return}
+});
+function describeItem(o){return o.name+(o.dose?' '+o.dose:'')}
+$('itemForm').addEventListener('submit',e=>{e.preventDefault();const o={name:$('iName').value.trim(),dose:$('iDose').value.trim(),slot:$('iWhen').value,time:$('iTime').value,kind:$('iKind').value,food:$('iFood').checked,units:$('iUnits').value===''?null:Number($('iUnits').value),dosette:$('iDos').checked,cd:$('iCd').checked,notes:$('iNotes').value.trim()};if(!o.name||(o.slot==='custom'&&!o.time))return;const who=$('iWho').value.trim();
+  if(editI){const it=S.items.find(x=>x.id===editI);if(it){const before=describeItem(it)+' ('+whenTxt(it)+')';Object.assign(it,o);const after=describeItem(it)+' ('+whenTxt(it)+')';if(before!==after)logChange('Changed '+before+' to '+after,who)}}else{const it=Object.assign({id:uid()},o);S.items.push(it);logChange('Added '+describeItem(it)+' ('+whenTxt(it)+')',who)}
+  editI=null;$('itemForm').reset();$('iTimeL').hidden=$('iFoodL').hidden=true;$('itemFormTitle').textContent='Add an item';save();renderAll()});
+$('prnForm').addEventListener('submit',e=>{e.preventDefault();const o={name:$('pName').value.trim(),dose:$('pDose').value.trim(),max:Math.max(0,parseInt($('pMax').value)||0),flare:Math.max(0,parseInt($('pFlare').value)||0),usual:Math.max(0,parseInt($('pUsual').value)||0),monthDays:Math.max(0,parseInt($('pMonth').value)||0),gap:Math.max(0,parseFloat($('pGap').value)||0),per:Math.max(0,parseInt($('pPer').value)||0),cd:$('pCd').checked,notes:$('pNotes').value.trim()};if(!o.name)return;const who=$('pWho').value.trim();
+  const lim=p=>p.name+' (limit '+(p.max||'none')+(p.flare?', flare '+p.flare:'')+')';
+  if(editP){const p=S.prn.find(x=>x.id===editP);if(p){const before=lim(p);Object.assign(p,o);if(before!==lim(p))logChange('Changed '+before+' to '+lim(p),who)}}else{const p=Object.assign({id:uid()},o);S.prn.push(p);logChange('Added when-needed '+lim(p),who)}
+  editP=null;$('prnForm').reset();$('prnFormTitle').textContent='Add a when-needed medicine';save();renderAll()});
+$('wDate').value=today();
+renderAll();
+let lastDay=today();
+setInterval(()=>{tick();const k=today();if(k!==lastDay){lastDay=k;renderAll()}},1000);
+}
+
+</script>
+<div id="undoBar" hidden role="status"><span id="undoMsg"></span><button data-act="undoLast">Undo</button></div>
+<div id="fbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="fbTitle"><div class="fbBox"><div class="row" style="justify-content:space-between;margin-top:0"><h2 id="fbTitle" style="margin:0">Send feedback</h2><button id="fbClose" aria-label="Close">Close</button></div><p class="small" style="margin:8px 0 0"><b>Only what you type here is sent.</b> Your medicines and health data never leave your phone.</p><label style="display:block;margin-top:12px">What happened, or your idea?<textarea id="fbWhat" rows="4"></textarea></label><label style="display:block;margin-top:10px">What did you expect? (optional)<textarea id="fbExpect" rows="3"></textarea></label><div style="margin-top:10px">How easy is DayTide to use? <span class="mute small">(1 hard, 5 easy)</span><div class="row" id="fbEase" style="margin-top:4px"><button class="chip" data-ease="1">1</button><button class="chip" data-ease="2">2</button><button class="chip" data-ease="3">3</button><button class="chip" data-ease="4">4</button><button class="chip" data-ease="5">5</button></div></div><label style="display:block;margin-top:10px">Your name or email, if you would like a reply (optional)<input id="fbContact" autocomplete="email"></label><div class="row" style="margin-top:14px"><button class="pri" id="fbSend">Send</button><a id="fbEmail" href="#" class="small" style="align-self:center">or send by email instead</a></div><p id="fbMsg" class="small" role="status" style="color:var(--ok);font-weight:700;min-height:22px;margin:8px 0 0"></p></div></div>
+</body>
+</html>
