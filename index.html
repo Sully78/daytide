@@ -74,7 +74,7 @@ header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:in
 .state{font-size:28px;font-weight:700;line-height:1.1}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ring{width:min(240px,70vw)}}
 </style>
-<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.1</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
+<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.2</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
 <section class="card hero" aria-live="polite">
   <div class="ring">
     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--fast)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -88,7 +88,7 @@ header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:in
     <div class="row" style="margin-top:12px"><label style="flex:1 1 160px">Woke up today at<input type="time" id="firstMeal"></label><button data-act="resetShift" id="shiftBtn" style="align-self:flex-end">Usual time</button></div>
     <p class="mute small" id="shiftNote" style="margin:6px 0 0"></p>
     <div class="feel"><div class="feelTop"><svg id="moodFace" viewBox="0 0 100 100" aria-hidden="true"></svg><div><b>Mood right now</b><div class="feelNum" id="moodNum">5</div></div></div>
-      <input type="range" id="moodR" min="0" max="10" step="0.01" aria-label="Mood, 0 very low to 10 very good">
+      <input type="range" id="moodR" aria-valuemin="0" aria-valuemax="10" min="0" max="10" step="0.01" aria-label="Mood, 0 very low to 10 very good">
       <div class="feelEnds"><span>0 very low</span><span>10 very good</span></div>
       <div class="small" id="moodSaved" style="color:var(--ok);min-height:20px"></div>
       <p class="small" id="moodSum" style="margin:0"></p><div class="row" id="moodList" style="margin-top:4px"></div></div>
@@ -119,6 +119,8 @@ button.pn{min-width:40px;padding:6px 8px}
 #undoBar{position:fixed;left:12px;right:12px;bottom:14px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-size:16px;box-shadow:0 4px 18px #0005}#undoBar[hidden]{display:none}#undoBar button{background:var(--fast);color:light-dark(#fff,#062028);border:0;font-weight:700;min-height:44px}
 .chip.off{opacity:.55;cursor:default}.linkb{background:none;border:0;color:var(--fast);text-decoration:underline;padding:6px 4px;min-height:44px;font-size:15px}
 .slotc{padding:0;border:0;background:none}.slottag{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:17px;font-weight:700;min-height:52px;border-radius:14px}.slottag.late{border-color:var(--warn);color:var(--warn);background:var(--warnbg)}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font:12pt/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}#printArea svg{max-width:120mm;display:block;margin:6px 0;break-inside:avoid}#printArea pre{white-space:pre-wrap;font:11pt/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}#printArea h3{break-after:avoid}}
 .alphaTag + a,#fbOpenBtn~a{color:var(--fast);font-weight:700}.alphaTag{background:var(--warnbg);color:var(--warn);font-weight:700;border-radius:999px;padding:2px 10px}
 #fbPanel{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:flex-end;justify-content:center}#fbPanel[hidden]{display:none}.fbBox{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;box-sizing:border-box}.fbBox textarea,.fbBox input{width:100%;box-sizing:border-box;margin-top:4px}
 .empty{padding:16px;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
@@ -136,7 +138,7 @@ button.pn{min-width:40px;padding:6px 8px}
 <section id="tab-doses" class="card">
   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Today's doses</h2><span class="mute" id="doseCount"></span></div>
   <div class="row"><button data-act="speak">Read out what's due</button><span id="speakMsg" class="mute small"></span></div>
-  <div id="banners"></div>
+  <div id="newsBox"></div><div id="banners"></div>
   <div id="slots"></div>
   <h2 style="margin-top:28px">When needed</h2>
   <label class="row cbl" id="flareRow" style="cursor:pointer"><input type="checkbox" id="flare"> <span>Flare day <span class="mute small">(uses flare limits set in Set up)</span></span></label>
@@ -165,7 +167,7 @@ button.pn{min-width:40px;padding:6px 8px}
 
 <section id="tab-weight" class="card" hidden>
   <h2>Weight</h2>
-  <div class="row"><input id="wKg" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="Weight in kg" style="max-width:170px"><span id="wStL" hidden style="display:contents"><input id="wSt" type="number" min="1" max="60" placeholder="Stone" style="max-width:110px"><input id="wLb" type="number" min="0" max="13.9" step="0.1" placeholder="Pounds" style="max-width:110px"></span><input id="wDate" type="date" style="max-width:190px"><button class="pri" data-act="addW">Add</button></div>
+  <div class="row"><input id="wKg" aria-label="Weight in kilograms" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="Weight in kg" style="max-width:170px"><span id="wStL" hidden style="display:contents"><input id="wSt" aria-label="Stone" type="number" min="1" max="60" placeholder="Stone" style="max-width:110px"><input id="wLb" aria-label="Pounds" type="number" min="0" max="13.9" step="0.1" placeholder="Pounds" style="max-width:110px"></span><input id="wDate" aria-label="Date of weigh-in" type="date" style="max-width:190px"><button class="pri" data-act="addW">Add</button></div>
   <div id="wSummary"></div>
   <div id="wList"></div>
 </section>
@@ -182,13 +184,14 @@ button.pn{min-width:40px;padding:6px 8px}
 <section id="tab-report" class="card" hidden>
   <h2>Report for your doctor</h2>
   <p class="mute" style="margin:6px 0 0">A plain summary to show or send at your appointment.</p>
-  <div class="row"><label style="flex:1 1 180px">Period<select id="rDays"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label><button class="pri" data-act="copyReport" style="align-self:flex-end">Copy report</button></div>
+  <div class="row"><label style="flex:1 1 180px">Period<select id="rDays"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label><button class="pri" data-act="copyReport" style="align-self:flex-end">Copy report</button><button data-act="printReport" style="align-self:flex-end">Print or save as PDF</button></div>
   <p id="rMsg" class="mute small" style="margin:6px 0 0"></p>
   <div id="charts" style="margin-top:14px"></div>
   <pre id="report" style="white-space:pre-wrap;font:15px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px"></pre>
 </section>
 
 <section id="tab-setup" class="card" hidden>
+  <p class="small" style="margin:0 0 10px"><a href="privacy.html" target="_blank" rel="noopener">Privacy: your data stays on your phone</a></p>
   <h2>Country and language</h2>
   <div class="grid2">
     <label>Country<select id="sCountry"></select></label>
@@ -201,6 +204,7 @@ button.pn{min-width:40px;padding:6px 8px}
     <label>Evening meal is called<select id="mnT"></select><input id="mnTo" placeholder="Type a name" hidden style="margin-top:6px"></label>
     <label>Show weight in<select id="wUnit"><option value="kg">Kilograms</option><option value="st">Stones and pounds</option></select></label>
   </div>
+  <label style="display:block;margin-top:10px">Text size<select id="textSel"><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra large</option></select></label>
   <label style="display:block;margin-top:10px">Colours<select id="themeSel"><option value="auto">Match my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="fastOn"> Track fasting <span class="mute small">(turn off to track medicines only)</span></label>
   <div class="row"><button class="pri" data-act="saveLocale">Save</button><span id="locMsg" class="mute small"></span></div>
@@ -289,6 +293,7 @@ button.pn{min-width:40px;padding:6px 8px}
 
   <h2 style="margin-top:28px">Backup</h2>
   <p class="mute" style="margin:6px 0 0">Your data stays on this phone only. Save a backup now and then. Choose Google Drive, OneDrive, iCloud Drive, Dropbox or any other app from your phone's share menu.</p>
+  <p class="small" id="bkLast" style="margin:4px 0 0"></p>
   <div class="row"><button class="pri" data-act="saveFile">Save backup file</button><button data-act="copyOut">Copy backup as text</button></div>
   <p id="copyMsg" class="mute small" style="margin:6px 0 0"></p>
   <label style="display:block;margin-top:10px">Restore from a backup file<input type="file" id="fileIn" accept=".json,application/json,text/plain"></label>
@@ -329,7 +334,7 @@ const skey=n=>String(n||'').trim().toLowerCase();
 const fmtWD=n=>{if(n<=0)return 'none left';const w=Math.floor(n/7),r=n%7;return (w?pl(w,'week'):'')+(w&&r?', ':'')+(r?pl(r,'day'):'')};
 const unitsOf=i=>{if(i.units!=null&&i.units!=='')return Number(i.units)||0;const m=String(i.dose||'').match(/\d+(\.\d+)?/);return m?Number(m[0]):1};
 const SEED=null;
-const FB_EMAIL="",APP_VER="Alpha 0.1";
+const FB_EMAIL="",APP_VER="Alpha 0.2";
 function feedbackLink(){const b='Version: '+APP_VER+'\nPhone and browser: '+navigator.userAgent+'\n\nWhat happened:\n\n\nWhat I expected:\n\n\nAnything else:\n';return 'mailto:'+FB_EMAIL+'?subject='+encodeURIComponent('DayTide '+APP_VER+' feedback')+'&body='+encodeURIComponent(b)}
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 const FORM={"url": "https://docs.google.com/forms/d/e/1FAIpQLSdse8UzYUZqjsLLuoIcdPKz311eExKrrOccAhCbbmAr0KeSfg/formResponse", "what": "entry.1670362115", "expect": "entry.510682120", "ease": "entry.1860133519", "contact": "entry.1707411432", "version": "entry.1823364455", "device": "entry.1675240127"};
@@ -466,7 +471,16 @@ function unusedList(){const ks=Object.keys(S.days).sort();if(!ks.length)return [
 function upcomingTrip(){const t=today();return S.trips.filter(x=>x.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0]||null}
 
 /* ---------- banners on Today ---------- */
+const APP_BUILD='0.2';
+const NEWS=['A weekly reminder to save a backup, with one Save now button.','Text size: Normal, Large or Extra large, in Set up.','Report: Print or save as PDF, with your mood and pain charts, ready for your GP.','A privacy page, explaining that your data stays on your phone.','Clearer labels for screen readers.'];
+function renderNews(){const el=$('newsBox');if(!el)return;if(!S.settings.onboarded){S.settings.seenBuild=APP_BUILD;el.innerHTML='';return}
+  if(S.settings.seenBuild===APP_BUILD){el.innerHTML='';return}
+  el.innerHTML='<div class="card" role="status" style="border-color:var(--fast)"><b>What\'s new in DayTide</b><ul style="margin:6px 0 0;padding-left:20px">'+NEWS.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="row" style="margin-top:8px"><button class="pri" data-act="newsOk">Got it</button></div></div>'}
+function markBackup(){S.settings.lastBackup=today();save();renderBanners();if($('bkLast'))$('bkLast').textContent=bkText()}
+function bkText(){const lb=S.settings.lastBackup;return lb?'Last backup: '+(lb===today()?'today':pl(diffDays(lb,today()),'day')+' ago'):'No backup saved yet.'}
 function renderBanners(){const out=[],t=today();
+  if(S.settings.onboarded&&(S.items.length||S.prn.length)){const lb=S.settings.lastBackup,dd=lb?diffDays(lb,t):null;
+    if(dd==null||dd>=7)out.push('<div class="'+(dd==null||dd>=14?'warnbox':'card')+'" style="margin-top:10px"><b>Time to save a backup.</b> <span class="small">'+esc(bkText())+'</span><div class="row" style="margin-top:6px"><button class="pri" data-act="bkNow">Save now</button></div></div>')}
   const low=stockNames().map(([k,v])=>[v.name,daysLeft(k)]).filter(([n,d])=>d!=null&&d<=Number(S.settings.reorderDays||10));
   if(low.length)out.push('<div class="warnbox"><b>Order more soon:</b> '+low.map(([n,d])=>esc(n)+' ('+(d<=0?'run out':pl(d,'day')+' left')+')').join(', ')+'</div>');
   const ex=stockNames().map(([k,v])=>[v.name,S.stock[k]?.exp]).filter(([n,e])=>e&&expSoon(e));
@@ -631,7 +645,7 @@ function renderSetup(){
   $('sLang').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'"'+(S.settings.lang===c?' selected':'')+'>'+n+'</option>').join('');
   const mset=(id,k,opts)=>{const v=mealN(k),std=opts.includes(v);$(id).innerHTML=opts.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'<option value="other"'+(std?'':' selected')+'>Other</option>';$(id+'o').hidden=std;$(id+'o').value=std?'':v};
   mset('mnB','breakfast',['Breakfast']);mset('mnL','lunch',['Lunch','Dinner']);mset('mnT','tea',['Tea','Dinner','Supper']);
-  $('themeSel').value=S.settings.theme||'auto';$('fastOn').checked=S.settings.fasting!==false;$('wUnit').value=S.settings.wUnit||'kg';$('fastFields').hidden=S.settings.fasting===false;
+  $('themeSel').value=S.settings.theme||'auto';$('textSel').value=S.settings.textSize||'normal';$('fastOn').checked=S.settings.fasting!==false;$('wUnit').value=S.settings.wUnit||'kg';$('fastFields').hidden=S.settings.fasting===false;
   const wo={prebreakfast:'On waking, before '+mealN('breakfast').toLowerCase(),breakfast:'With '+mealN('breakfast').toLowerCase(),prelunch:'Before '+mealN('lunch').toLowerCase(),lunch:'With '+mealN('lunch').toLowerCase(),pretea:'Before '+mealN('tea').toLowerCase(),tea:'With '+mealN('tea').toLowerCase()};for(const o of $('iWhen').options)if(wo[o.value])o.textContent=wo[o.value];
   $('condList').innerHTML=S.conditions.length?S.conditions.map((c,ix)=>'<div class="line"><span>'+esc(c)+'</span><button class="chip" data-condel="'+ix+'" aria-label="Remove">×</button></div>').join(''):'<div class="mute small">No conditions added.</div>'}
 
@@ -653,8 +667,9 @@ function icsText(withDrinks){const t=today().replace(/-/g,''),L=['BEGIN:VCALENDA
   if(S.dos.on){const r=dosRem();let dt=today();if(r!=null){const dueBy=addDays(today(),Math.max(0,r-7));dt=dueBy;for(let i=0;i<7;i++){if(new Date(dt+'T12:00').getDay()===Number(S.dos.collectDay))break;dt=addDays(dt,1)}}
     ev('dosette','10:00','Dosette collection day',S.dos.cycle%7===0?'FREQ=WEEKLY;INTERVAL='+(S.dos.cycle/7):'FREQ=DAILY;INTERVAL='+S.dos.cycle,dt.replace(/-/g,''))}
   L.push('END:VCALENDAR');return L.join('\r\n')}
-function shareFile(text,name,type,msgEl,fallback){try{const f=new File([text],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(()=>{msgEl.textContent='Shared. Choose your calendar or cloud app.'},err=>{if(err&&err.name==='AbortError')msgEl.textContent='Cancelled.';else fallback()});return}
-  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msgEl.textContent='Saved to your Downloads as '+name+'.'}catch(err){fallback()}}
+function shareFile(text,name,type,msgEl,fallback){try{const f=new File([text],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(()=>{msgEl.textContent='Shared. Choose your calendar or cloud app.';if(window._onShared)window._onShared()},err=>{if(err&&err.name==='AbortError')msgEl.textContent='Cancelled.';else fallback()});return}
+  if(window.top!==window||/claudeusercontent|claude\.ai/.test(location.hostname)){fallback();return}
+  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msgEl.textContent='Saved to your Downloads as '+name+'.';if(window._onShared)window._onShared()}catch(err){fallback()}}
 
 /* ---------- read aloud ---------- */
 function speak(){const d=day(),nm=nowMin(),g=slots().find(([k,arr,t])=>arr.some(i=>!d.ticks[i.id])&&mins(t)>=nm-60);
@@ -728,7 +743,8 @@ function renderCharts(){const n=Number($('rDays').value)||28,st=rangeKeys(n).map
   h+='<div class="row">'+st.slice().reverse().slice(0,14).map(x=>'<button class="chip'+(qSel===x.k?' pri':'')+'" data-qday="'+x.k+'">'+esc(fmtDS(x.k))+'</button>').join('')+'</div><p class="mute small" style="margin:6px 0 0">A score of 5 counts as good mood or high pain.</p>';
   $('charts').innerHTML=h}
 function applyTheme(){const t=S.settings.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
-function renderAll(){applyTheme();autoWake();painLog(day());moodLog(day());const d=day();d.win={s:eff('eatStart'),e:eff('eatEnd')};tick();renderDoses();renderDrinks();renderWeight();renderStock();renderTrips();renderSetup();$('report').textContent=buildReport();renderCharts();renderMood();renderOnboard();save()}
+function applyText(){const z={normal:1,large:1.15,xl:1.3}[S.settings.textSize||'normal']||1;document.documentElement.style.zoom=z===1?'':String(z)}
+function renderAll(){applyTheme();applyText();renderNews();if($('bkLast'))$('bkLast').textContent=bkText();autoWake();painLog(day());moodLog(day());const d=day();d.win={s:eff('eatStart'),e:eff('eatEnd')};tick();renderDoses();renderDrinks();renderWeight();renderStock();renderTrips();renderSetup();$('report').textContent=buildReport();renderCharts();renderMood();renderOnboard();save()}
 
 /* ---------- events ---------- */
 let editI=null,editP=null,armed=null;
@@ -784,6 +800,13 @@ document.addEventListener('click',e=>{
   if(ds.tripview){S.tripSel=ds.tripview;save();renderTrips();return}
   if(ds.tripdel){if(!arm('td'+ds.tripdel,'Tap again',b))return;S.trips=S.trips.filter(x=>x.id!==ds.tripdel);save();renderTrips();renderBanners();return}
   const a=ds.act;if(!a)return;
+  if(a==='printReport'){const area=$('printArea');const ch=$('charts').cloneNode(true);ch.querySelectorAll('button,.row,.card').forEach(x=>x.remove());ch.removeAttribute('id');ch.querySelectorAll('p').forEach(x=>{x.textContent=x.textContent.replace(' Tap a dot to see that day.','')});
+    area.innerHTML='<h1 style="margin:0 0 4px">DayTide report</h1><p style="margin:0 0 12px">'+esc($('rDays').selectedOptions[0].textContent)+', printed '+esc(fmtDS(today()))+'</p>';area.appendChild(ch);const pre=document.createElement('pre');pre.textContent=buildReport();area.appendChild(pre);
+    const p=document.createElement('p');p.textContent='Made with DayTide, a reminder and record tool. Not medical advice.';area.appendChild(p);
+    if(window.top!==window||/claudeusercontent|claude\.ai/.test(location.hostname)){$('rMsg').textContent='Printing is not available in this view. Use Copy report instead, or open DayTide as an app.';return}
+    try{window.print()}catch(err){$('rMsg').textContent='Printing is not available here. Use Copy report instead.'}return}
+  if(a==='newsOk'){S.settings.seenBuild=APP_BUILD;save();renderNews();return}
+  if(a==='bkNow'){showTab('setup');setTimeout(()=>{const b=document.querySelector('[data-act="saveFile"]');if(b){b.scrollIntoView({block:'center'});b.click()}},150);return}
   if(a==='resetShift'){d.shift=0;d.wakeAt=mins(S.settings.wake);d.wakeSrc='user';save();renderAll();return}
   if(a==='acceptWake'){const sg=wakeSuggest();if(sg==null)return;const s=S.settings,dl=sg-mins(s.wake);for(const k of ['wake','breakfast','lunch','tea','eatStart','eatEnd'])s[k]=hm(mins(s[k])+dl);d.shift=typeof d.wakeAt==='number'?d.wakeAt-mins(s.wake):0;save();renderAll();return}
   if(a==='dismissWake'){$('wakeTip').hidden=true;return}
@@ -806,8 +829,8 @@ document.addEventListener('click',e=>{
   if(a==='saveSet'){const s=S.settings;s.eatStart=$('sStart').value||'08:00';s.eatEnd=$('sEnd').value||'18:00';s.bed=$('sBed').value||'22:00';s.cafHrs=Math.max(0,Number($('sCaf').value)||0);s.height=$('sHt').value;s.wake=$('sWk').value||s.wake;s.breakfast=$('sBf').value||s.breakfast;s.lunch=$('sLu').value||s.lunch;s.tea=$('sTe').value||s.tea;save();renderAll();$('setMsg').textContent='Saved.';return}
   if(a==='addW'){const kg=S.settings.wUnit==='st'?((Number($('wSt').value)||0)*KG_ST+(Number($('wLb').value)||0)*KG_LB):parseFloat($('wKg').value),dt=$('wDate').value||today();if(!(kg>20&&kg<400)){$('wKg').focus();return}S.weights=S.weights.filter(x=>x.d!==dt);S.weights.push({id:uid(),d:dt,kg:Math.round(kg*10)/10});save();$('wKg').value='';$('wSt').value='';$('wLb').value='';renderWeight();return}
   if(a==='copyReport'){const txt=buildReport();$('report').textContent=txt;try{navigator.clipboard.writeText(txt).then(()=>$('rMsg').textContent='Copied. Paste it into an email or the NHS App message.',()=>$('rMsg').textContent='Select the text below and copy it.')}catch(err){$('rMsg').textContent='Select the text below and copy it.'}return}
-  if(a==='saveFile'){const txt=JSON.stringify(S,null,1),name='DayTide-backup-'+today()+'.json';shareFile(txt,name,'application/json',$('copyMsg'),()=>{$('ioBox').value=txt;$('copyMsg').textContent='This view can\'t save files, so the backup is in the box below. Tap "Copy backup as text".'});return}
-  if(a==='copyOut'){const txt=JSON.stringify(S);$('ioBox').value=txt;try{navigator.clipboard.writeText(txt).then(()=>$('copyMsg').textContent='Copied. Paste it into a note or email to yourself.',()=>$('copyMsg').textContent='Shown in the box below. Select it and copy.')}catch(err){$('copyMsg').textContent='Shown in the box below. Select it and copy.'}return}
+  if(a==='saveFile'){window._onShared=markBackup;const txt=JSON.stringify(S,null,1),name='DayTide-backup-'+today()+'.json';shareFile(txt,name,'application/json',$('copyMsg'),()=>{$('ioBox').value=txt;$('copyMsg').textContent='This view can\'t save files, so the backup is in the box below. Tap "Copy backup as text".'});return}
+  if(a==='copyOut'){const txt=JSON.stringify(S);$('ioBox').value=txt;try{navigator.clipboard.writeText(txt).then(()=>{$('copyMsg').textContent='Copied. Paste it into a note or email to yourself.';markBackup()},()=>$('copyMsg').textContent='Shown in the box below. Select it and copy.')}catch(err){$('copyMsg').textContent='Shown in the box below. Select it and copy.'}return}
   if(a==='loadIn'){let o;try{o=JSON.parse($('ioBox').value)}catch(err){$('ioMsg').textContent='That doesn\'t look like a DayTide backup.';return}if(!o||!Array.isArray(o.items)){$('ioMsg').textContent='That doesn\'t look like a DayTide backup.';return}if(!arm('load','Tap again to replace your data',b))return;b.textContent=b.dataset.orig;for(const i of o.items)if(!i.id)i.id=uid();for(const p of (o.prn||[]))if(!p.id)p.id=uid();S=fix(o);save();renderAll();$('ioMsg').textContent='Backup loaded.';$('ioBox').value='';return}
   if(a==='wipe'){if(!arm('wipe','Tap again to delete everything',b))return;b.textContent=b.dataset.orig;S=blank();obStep=0;save();renderAll();$('ioMsg').textContent='All data cleared.';return}
 });
@@ -817,6 +840,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.tick){const i=S.items.find(x=>x.id===t.dataset.tick);if(t.checked&&!d.ticks[t.dataset.tick]){d.ticks[t.dataset.tick]=nowHM();if(i){adjItem(i,-unitsOf(i));setUndo({k:'ticks',ids:[i.id]},i.name+' ticked')}}else if(!t.checked&&d.ticks[t.dataset.tick]){delete d.ticks[t.dataset.tick];if(i)adjItem(i,unitsOf(i))}syncBf(d);save();tick();renderDoses();renderStock();return}
   if(t.dataset.had&&t.value){const g=slots().find(x=>x[0]===t.dataset.had);if(g)for(const i of g[1])if(d.ticks[i.id])d.ticks[i.id]=t.value;if(t.dataset.had==='breakfast')d.bfAt=mins(t.value);if(t.dataset.had==='tea')d.teaAt=mins(t.value);d.win={s:eff('eatStart'),e:eff('eatEnd')};save();tick();renderDoses();return}
   if(t.id==='firstMeal'&&t.value){let sh=mins(t.value)-mins(S.settings.wake);if(sh>720)sh-=1440;if(sh<-720)sh+=1440;d.shift=sh;d.wakeAt=mins(t.value);d.wakeSrc='user';save();renderAll();return}
+  if(t.id==='textSel'){S.settings.textSize=t.value;save();applyText();return}
   if(t.id==='themeSel'){S.settings.theme=t.value;save();applyTheme();renderCharts();return}
   if(t.id==='moodR'||t.id==='painR'){const k=t.id.slice(0,4),v=Math.round(Number(t.value));t.value=v;const L=logOf(d,k);L.push({t:nowHM(),v});L.sort((a,b)=>a.t<b.t?-1:1);t.blur();save();renderMood();$(k+'Saved').textContent='Saved '+v+' at '+nowHM();clearTimeout(window['_sv'+k]);window['_sv'+k]=setTimeout(()=>{$(k+'Saved').textContent=''},4000);return}
   if(t.id==='sCountry'){S.settings.country=t.value;S.settings.lang=(COUNTRIES[t.value]||COUNTRIES.GB).lang;save();renderAll();return}
@@ -849,6 +873,7 @@ setInterval(()=>{tick();const k=today();if(k!==lastDay){lastDay=k;renderAll()}},
 
 </script>
 <div id="undoBar" hidden role="status"><span id="undoMsg"></span><button data-act="undoLast">Undo</button></div>
+<div id="printArea" aria-hidden="true"></div>
 <div id="fbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="fbTitle"><div class="fbBox"><div class="row" style="justify-content:space-between;margin-top:0"><h2 id="fbTitle" style="margin:0">Send feedback</h2><button id="fbClose" aria-label="Close">Close</button></div><p class="small" style="margin:8px 0 0"><b>Only what you type here is sent.</b> Your medicines and health data never leave your phone.</p><label style="display:block;margin-top:12px">What happened, or your idea?<textarea id="fbWhat" rows="4"></textarea></label><label style="display:block;margin-top:10px">What did you expect? (optional)<textarea id="fbExpect" rows="3"></textarea></label><div style="margin-top:10px">How easy is DayTide to use? <span class="mute small">(1 hard, 5 easy)</span><div class="row" id="fbEase" style="margin-top:4px"><button class="chip" data-ease="1">1</button><button class="chip" data-ease="2">2</button><button class="chip" data-ease="3">3</button><button class="chip" data-ease="4">4</button><button class="chip" data-ease="5">5</button></div></div><label style="display:block;margin-top:10px">Your name or email, if you would like a reply (optional)<input id="fbContact" autocomplete="email"></label><div class="row" style="margin-top:14px"><button class="pri" id="fbSend">Send</button><a id="fbEmail" href="#" class="small" style="align-self:center">or send by email instead</a></div><p id="fbMsg" class="small" role="status" style="color:var(--ok);font-weight:700;min-height:22px;margin:8px 0 0"></p></div></div>
 </body>
 </html>
