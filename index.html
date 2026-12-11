@@ -74,7 +74,7 @@ header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:in
 .state{font-size:28px;font-weight:700;line-height:1.1}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ring{width:min(240px,70vw)}}
 </style>
-<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.3</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
+<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.4</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
 <section class="card hero" aria-live="polite">
   <div class="ring">
     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--fast)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -334,9 +334,9 @@ const skey=n=>String(n||'').trim().toLowerCase();
 const fmtWD=n=>{if(n<=0)return 'none left';const w=Math.floor(n/7),r=n%7;return (w?pl(w,'week'):'')+(w&&r?', ':'')+(r?pl(r,'day'):'')};
 const unitsOf=i=>{if(i.units!=null&&i.units!=='')return Number(i.units)||0;const m=String(i.dose||'').match(/\d+(\.\d+)?/);return m?Number(m[0]):1};
 const SEED=null;
-const FB_EMAIL="",APP_VER="Alpha 0.3";
+const FB_EMAIL="",APP_VER="Alpha 0.4";
 function feedbackLink(){const b='Version: '+APP_VER+'\nPhone and browser: '+navigator.userAgent+'\n\nWhat happened:\n\n\nWhat I expected:\n\n\nAnything else:\n';return 'mailto:'+FB_EMAIL+'?subject='+encodeURIComponent('DayTide '+APP_VER+' feedback')+'&body='+encodeURIComponent(b)}
-if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 const FORM={"url": "https://docs.google.com/forms/d/e/1FAIpQLSdse8UzYUZqjsLLuoIcdPKz311eExKrrOccAhCbbmAr0KeSfg/formResponse", "what": "entry.1670362115", "expect": "entry.510682120", "ease": "entry.1860133519", "contact": "entry.1707411432", "version": "entry.1823364455", "device": "entry.1675240127"};
 function fbQ(){try{return JSON.parse(localStorage.getItem('daytide_fbq')||'[]')}catch(e){return[]}}
 function fbSetQ(q){try{localStorage.setItem('daytide_fbq',JSON.stringify(q))}catch(e){}}
@@ -471,8 +471,8 @@ function unusedList(){const ks=Object.keys(S.days).sort();if(!ks.length)return [
 function upcomingTrip(){const t=today();return S.trips.filter(x=>x.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0]||null}
 
 /* ---------- banners on Today ---------- */
-const APP_BUILD='0.3';
-const NEWS=['Mood and pain sliders no longer save by accident. Move the slider, then tap Save. If you don\'t, it goes back after 10 seconds.','Also in 0.2: weekly backup reminder, text size, Print or save as PDF for your GP, a privacy page and clearer screen-reader labels.'];
+const APP_BUILD='0.4';
+const NEWS=['Updates now arrive as soon as you open DayTide with Wi-Fi or data. No more waiting.','Mood and pain sliders no longer save by accident. Move the slider, then tap Save. If you don\'t, it goes back after 10 seconds.','Also new: weekly backup reminder, text size, Print or save as PDF for your GP, and a privacy page.'];
 function renderNews(){const el=$('newsBox');if(!el)return;if(!S.settings.onboarded){S.settings.seenBuild=APP_BUILD;el.innerHTML='';return}
   if(S.settings.seenBuild===APP_BUILD){el.innerHTML='';return}
   el.innerHTML='<div class="card" role="status" style="border-color:var(--fast)"><b>What\'s new in DayTide</b><ul style="margin:6px 0 0;padding-left:20px">'+NEWS.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="row" style="margin-top:8px"><button class="pri" data-act="newsOk">Got it</button></div></div>'}
