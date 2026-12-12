@@ -56,10 +56,13 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 #emText{white-space:pre-wrap;font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;background:var(--card);border:3px solid var(--red);border-radius:18px;padding:18px;margin:14px 0 0}
 </style>
 <section id="emerg" hidden>
-  <div class="row" style="justify-content:space-between;margin-top:0"><h1 style="color:var(--red)">Emergency card</h1><button data-act="emClose">Close</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:0"><h1 style="color:var(--red)">Emergency card</h1><button data-act="emClose" id="emClose">Close</button></div>
   <p class="mute small" style="margin:6px 0 0">Show this to a paramedic, a hospital or a carer. It updates from your medicine list. Edit your details in Set up.</p>
+  <div id="emHear" class="hearBan" role="note" hidden></div>
+  <div id="emCalls" class="row"></div>
   <pre id="emText"></pre>
-  <div class="row"><button class="pri" data-act="emCopy">Copy</button><span id="emMsg" class="mute small"></span></div>
+  <div class="row"><button class="pri" data-act="emPdf">Share as PDF</button><button data-act="emCondPdf">Share conditions only</button><button data-act="emCopy">Copy</button></div>
+  <p id="emMsg" class="mute small" role="status" style="margin:6px 0 0"></p>
 </section>
 
 <div class="wrap" id="appMain">
@@ -74,7 +77,7 @@ header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:in
 .state{font-size:28px;font-weight:700;line-height:1.1}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ring{width:min(240px,70vw)}}
 </style>
-<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.4</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
+<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.6</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
 <section class="card hero" aria-live="polite">
   <div class="ring">
     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--fast)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -121,6 +124,8 @@ button.pn{min-width:40px;padding:6px 8px}
 .slotc{padding:0;border:0;background:none}.slottag{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:17px;font-weight:700;min-height:52px;border-radius:14px}.slottag.late{border-color:var(--warn);color:var(--warn);background:var(--warnbg)}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font:12pt/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}#printArea svg{max-width:120mm;display:block;margin:6px 0;break-inside:avoid}#printArea pre{white-space:pre-wrap;font:11pt/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}#printArea h3{break-after:avoid}}
+.hearBan{background:#ffd23f;color:#111;border:3px solid #111;border-radius:14px;padding:14px 16px;margin-top:10px}.callBtn{display:inline-flex;align-items:center;min-height:52px;padding:0 18px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+body.cardOnly #emClose{display:none}
 .alphaTag + a,#fbOpenBtn~a{color:var(--fast);font-weight:700}.alphaTag{background:var(--warnbg);color:var(--warn);font-weight:700;border-radius:999px;padding:2px 10px}
 #fbPanel{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:flex-end;justify-content:center}#fbPanel[hidden]{display:none}.fbBox{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;box-sizing:border-box}.fbBox textarea,.fbBox input{width:100%;box-sizing:border-box;margin-top:4px}
 .empty{padding:16px;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
@@ -204,6 +209,7 @@ button.pn{min-width:40px;padding:6px 8px}
     <label>Evening meal is called<select id="mnT"></select><input id="mnTo" placeholder="Type a name" hidden style="margin-top:6px"></label>
     <label>Show weight in<select id="wUnit"><option value="kg">Kilograms</option><option value="st">Stones and pounds</option></select></label>
   </div>
+  <label style="display:block;margin-top:10px">Weigh-in day<select id="weighSel"><option value="auto">Same day as my first weigh-in</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="off">Off</option></select></label>
   <label style="display:block;margin-top:10px">Text size<select id="textSel"><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra large</option></select></label>
   <label style="display:block;margin-top:10px">Colours<select id="themeSel"><option value="auto">Match my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label class="row cbl" style="cursor:pointer"><input type="checkbox" id="fastOn"> Track fasting <span class="mute small">(turn off to track medicines only)</span></label>
@@ -279,6 +285,14 @@ button.pn{min-width:40px;padding:6px 8px}
   <div class="row"><input id="condIn" placeholder="e.g. Asthma" style="flex:1 1 200px"><button class="pri" data-act="addCond">Add</button></div>
 
   <h2 style="margin-top:28px">Emergency card details</h2>
+  <h3 style="margin:8px 0 4px">Who to call in an emergency</h3>
+  <div style="display:grid;gap:10px">
+    <fieldset style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0"><legend class="small"><b>Emergency contact 1</b></legend><div class="grid2"><label>Name<input id="ice_n0" autocomplete="off"></label><label>Relationship<input id="ice_r0" placeholder="e.g. wife, son"></label><label>Phone<input id="ice_p0" type="tel" inputmode="tel"></label></div></fieldset>
+    <fieldset style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0"><legend class="small"><b>Emergency contact 2</b> (optional)</legend><div class="grid2"><label>Name<input id="ice_n1" autocomplete="off"></label><label>Relationship<input id="ice_r1" placeholder="e.g. wife, son"></label><label>Phone<input id="ice_p1" type="tel" inputmode="tel"></label></div></fieldset>
+    <fieldset style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0"><legend class="small"><b>Emergency contact 3</b> (optional)</legend><div class="grid2"><label>Name<input id="ice_n2" autocomplete="off"></label><label>Relationship<input id="ice_r2" placeholder="e.g. wife, son"></label><label>Phone<input id="ice_p2" type="tel" inputmode="tel"></label></div></fieldset>
+  </div>
+  <label class="row cbl" style="cursor:pointer;margin-top:12px"><input type="checkbox" id="em_hear"> Show a hearing banner on my phone's emergency card</label>
+  <p class="mute small" style="margin:2px 0 8px">Tells paramedics you are deaf or hard of hearing. Shown on your phone only, not in shared copies.</p>
   <div class="grid2">
     <label>Name<input id="em_name"></label>
     <label>Date of birth (optional)<input id="em_dob"></label>
@@ -334,7 +348,7 @@ const skey=n=>String(n||'').trim().toLowerCase();
 const fmtWD=n=>{if(n<=0)return 'none left';const w=Math.floor(n/7),r=n%7;return (w?pl(w,'week'):'')+(w&&r?', ':'')+(r?pl(r,'day'):'')};
 const unitsOf=i=>{if(i.units!=null&&i.units!=='')return Number(i.units)||0;const m=String(i.dose||'').match(/\d+(\.\d+)?/);return m?Number(m[0]):1};
 const SEED=null;
-const FB_EMAIL="",APP_VER="Alpha 0.4";
+const FB_EMAIL="",APP_VER="Alpha 0.6";
 function feedbackLink(){const b='Version: '+APP_VER+'\nPhone and browser: '+navigator.userAgent+'\n\nWhat happened:\n\n\nWhat I expected:\n\n\nAnything else:\n';return 'mailto:'+FB_EMAIL+'?subject='+encodeURIComponent('DayTide '+APP_VER+' feedback')+'&body='+encodeURIComponent(b)}
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 const FORM={"url": "https://docs.google.com/forms/d/e/1FAIpQLSdse8UzYUZqjsLLuoIcdPKz311eExKrrOccAhCbbmAr0KeSfg/formResponse", "what": "entry.1670362115", "expect": "entry.510682120", "ease": "entry.1860133519", "contact": "entry.1707411432", "version": "entry.1823364455", "device": "entry.1675240127"};
@@ -471,14 +485,18 @@ function unusedList(){const ks=Object.keys(S.days).sort();if(!ks.length)return [
 function upcomingTrip(){const t=today();return S.trips.filter(x=>x.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0]||null}
 
 /* ---------- banners on Today ---------- */
-const APP_BUILD='0.4';
-const NEWS=['Updates now arrive as soon as you open DayTide with Wi-Fi or data. No more waiting.','Mood and pain sliders no longer save by accident. Move the slider, then tap Save. If you don\'t, it goes back after 10 seconds.','Also new: weekly backup reminder, text size, Print or save as PDF for your GP, and a privacy page.'];
+const APP_BUILD='0.6';
+const NEWS=['Emergency card: add up to 3 people to call, each with a Call button. Set up, Emergency card details.','Hearing banner: a bold notice at the top of the card on your phone, telling paramedics you are deaf or hard of hearing. It is left out of shared copies.','Card-only link: open DayTide with #card at the end of the address to show just the emergency card.','Also in 0.5: Share as PDF, conditions one per line, and the weekly weigh-in reminder.'];
 function renderNews(){const el=$('newsBox');if(!el)return;if(!S.settings.onboarded){S.settings.seenBuild=APP_BUILD;el.innerHTML='';return}
   if(S.settings.seenBuild===APP_BUILD){el.innerHTML='';return}
   el.innerHTML='<div class="card" role="status" style="border-color:var(--fast)"><b>What\'s new in DayTide</b><ul style="margin:6px 0 0;padding-left:20px">'+NEWS.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="row" style="margin-top:8px"><button class="pri" data-act="newsOk">Got it</button></div></div>'}
 function markBackup(){S.settings.lastBackup=today();save();renderBanners();if($('bkLast'))$('bkLast').textContent=bkText()}
 function bkText(){const lb=S.settings.lastBackup;return lb?'Last backup: '+(lb===today()?'today':pl(diffDays(lb,today()),'day')+' ago'):'No backup saved yet.'}
+const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function weighDay(){const v=S.settings.weighDay;if(v==='off')return null;if(typeof v==='number')return v;if(!S.weights.length)return null;const f=[...S.weights].sort((a,b)=>a.d<b.d?-1:1)[0];return new Date(f.d+'T12:00').getDay()}
+function weighDue(){const wd=weighDay();if(wd==null)return null;const t=today(),dl=(new Date(t+'T12:00').getDay()-wd+7)%7,L=addDays(t,-dl);if(S.weights.some(w=>w.d>=addDays(L,-1)&&w.d<=t))return null;return dl}
 function renderBanners(){const out=[],t=today();
+  {const dl=weighDue();if(dl!=null)out.push('<div class="'+(dl>=2?'warnbox':'card')+'" style="margin-top:10px"><b>'+(dl>=2?'Weigh-in overdue ('+dl+' days)':'Weigh-in today')+'</b> <span class="small">Best first thing after waking.</span><div class="row" style="margin-top:6px"><button class="pri" data-act="goWeigh">Log weight</button></div></div>')}
   if(S.settings.onboarded&&(S.items.length||S.prn.length)){const lb=S.settings.lastBackup,dd=lb?diffDays(lb,t):null;
     if(dd==null||dd>=7)out.push('<div class="'+(dd==null||dd>=14?'warnbox':'card')+'" style="margin-top:10px"><b>Time to save a backup.</b> <span class="small">'+esc(bkText())+'</span><div class="row" style="margin-top:6px"><button class="pri" data-act="bkNow">Save now</button></div></div>')}
   const low=stockNames().map(([k,v])=>[v.name,daysLeft(k)]).filter(([n,d])=>d!=null&&d<=Number(S.settings.reorderDays||10));
@@ -640,23 +658,48 @@ function renderSetup(){
   $('itemEd').innerHTML=S.items.length?slots().map(([k,arr,t])=>arr.map(i=>'<div class="line"><span><b>'+esc(whenTxt(i))+'</b> '+esc(i.name)+(i.dose?' <span class="mute">· '+esc(i.dose)+'</span>':'')+(i.dosette?' <span class="tag">Dosette</span>':'')+(i.cd?' <span class="tag">Controlled</span>':'')+'</span><span><button class="chip" data-edi="'+esc(i.id)+'">Edit</button> <button class="chip" data-deli="'+esc(i.id)+'">Remove</button></span></div>').join('')).join(''):'<div class="empty">Nothing added yet.</div>';
   $('prnEd').innerHTML=S.prn.length?S.prn.map(p=>'<div class="line"><span><b>'+esc(p.name)+'</b> <span class="mute">limit '+(p.max||'none')+(p.flare>0?', flare '+p.flare:'')+(p.gap?', '+p.gap+' h apart':'')+'</span></span><span><button class="chip" data-edp="'+esc(p.id)+'">Edit</button> <button class="chip" data-delp="'+esc(p.id)+'">Remove</button></span></div>').join(''):'<div class="empty">Nothing added yet.</div>';
   $('logList').innerHTML=S.log.length?S.log.slice(0,20).map(x=>'<div class="line"><span class="small"><b>'+esc(fmtD(x.at))+'</b> '+esc(x.text)+'</span></div>').join(''):'<div class="mute small">No changes recorded yet. Changes are added here when you add, edit or remove a medicine.</div>';
-  const e=S.emergency;for(const k of Object.keys(blank().emergency))if(k!=='conditions')$('em_'+k).value=e[k]||'';
+  const e=S.emergency;for(const k of Object.keys(blank().emergency))if(k!=='conditions'&&$('em_'+k))$('em_'+k).value=e[k]||'';const ic=e.ice||[];for(let i=0;i<3;i++){const c=ic[i]||{};$('ice_n'+i).value=c.name||'';$('ice_r'+i).value=c.rel||'';$('ice_p'+i).value=c.phone||''}$('em_hear').checked=hearOn();
   $('sCountry').innerHTML=Object.entries(COUNTRIES).map(([c,v])=>'<option value="'+c+'"'+(S.settings.country===c?' selected':'')+'>'+esc(v.n)+'</option>').join('');
   $('sLang').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'"'+(S.settings.lang===c?' selected':'')+'>'+n+'</option>').join('');
   const mset=(id,k,opts)=>{const v=mealN(k),std=opts.includes(v);$(id).innerHTML=opts.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'<option value="other"'+(std?'':' selected')+'>Other</option>';$(id+'o').hidden=std;$(id+'o').value=std?'':v};
   mset('mnB','breakfast',['Breakfast']);mset('mnL','lunch',['Lunch','Dinner']);mset('mnT','tea',['Tea','Dinner','Supper']);
-  $('themeSel').value=S.settings.theme||'auto';$('textSel').value=S.settings.textSize||'normal';$('fastOn').checked=S.settings.fasting!==false;$('wUnit').value=S.settings.wUnit||'kg';$('fastFields').hidden=S.settings.fasting===false;
+  $('themeSel').value=S.settings.theme||'auto';$('textSel').value=S.settings.textSize||'normal';$('weighSel').value=typeof S.settings.weighDay==='number'?String(S.settings.weighDay):(S.settings.weighDay==='off'?'off':'auto');$('fastOn').checked=S.settings.fasting!==false;$('wUnit').value=S.settings.wUnit||'kg';$('fastFields').hidden=S.settings.fasting===false;
   const wo={prebreakfast:'On waking, before '+mealN('breakfast').toLowerCase(),breakfast:'With '+mealN('breakfast').toLowerCase(),prelunch:'Before '+mealN('lunch').toLowerCase(),lunch:'With '+mealN('lunch').toLowerCase(),pretea:'Before '+mealN('tea').toLowerCase(),tea:'With '+mealN('tea').toLowerCase()};for(const o of $('iWhen').options)if(wo[o.value])o.textContent=wo[o.value];
   $('condList').innerHTML=S.conditions.length?S.conditions.map((c,ix)=>'<div class="line"><span>'+esc(c)+'</span><button class="chip" data-condel="'+ix+'" aria-label="Remove">×</button></div>').join(''):'<div class="mute small">No conditions added.</div>'}
 
 /* ---------- emergency card ---------- */
+const doseShort=d=>String(d||'').split(',')[0].trim();
+function condList(){const e=S.emergency;return S.conditions.length?S.conditions.slice():String(e.conditions||'').split(/[;\n]+/).map(x=>x.trim()).filter(Boolean)}
 function emergencyText(){const e=S.emergency,L=['EMERGENCY MEDICAL INFORMATION','In an emergency call '+ctry().em,''];
-  if(e.name)L.push('Name: '+e.name);if(e.dob)L.push('Date of birth: '+e.dob);const cl=S.conditions.length?S.conditions.join('; '):e.conditions;if(cl)L.push('Conditions: '+cl);L.push('Allergies and intolerances: '+(e.allergies||'None recorded'));if(e.devices)L.push('Devices and aids: '+e.devices);
-  L.push('','REGULAR MEDICINES');const seen={};for(const i of S.items){const k=skey(i.name)+'|'+(i.dose||'');(seen[k]=seen[k]||{i,w:[]}).w.push(whenTxt(i))}for(const v of Object.values(seen))L.push('- '+v.i.name+(v.i.dose?', '+v.i.dose:'')+' ('+v.w.join(', ')+')'+(v.i.cd?' [controlled drug]':''));
-  if(S.prn.length){L.push('','WHEN-NEEDED MEDICINES');for(const p of S.prn)L.push('- '+p.name+(p.dose?', '+p.dose+' each time':'')+(p.max?', up to '+p.max+' a day':'')+(p.flare?' ('+p.flare+' on flare days)':'')+(p.cd?' [controlled drug]':''))}
-  L.push('');if(e.gp)L.push('GP: '+e.gp);if(e.pharmacy)L.push('Pharmacy: '+e.pharmacy);if(e.nok)L.push('Next of kin: '+e.nok);if(e.notes)L.push('Notes: '+e.notes);
+  if(e.name)L.push('Name: '+e.name);if(e.dob)L.push('Date of birth: '+e.dob);
+  const ic=(e.ice||[]).filter(c=>c.name||c.phone);if(ic.length){L.push('','WHO TO CALL');for(const c of ic)L.push('- '+[c.name+(c.rel?' ('+c.rel+')':''),c.phone].filter(Boolean).join(': '))}
+  const cl=condList();if(cl.length){L.push('','CONDITIONS');for(const c of cl)L.push('- '+c)}
+  L.push('','Allergies and intolerances: '+(e.allergies||'None recorded'));if(e.devices)L.push('Devices and aids: '+e.devices);
+  L.push('','REGULAR MEDICINES');const seen={};for(const i of S.items){const ds=doseShort(i.dose),k=skey(i.name)+'|'+ds;(seen[k]=seen[k]||{i,ds,w:[]}).w.push(whenTxt(i))}for(const v of Object.values(seen))L.push('- '+v.i.name+(v.ds?', '+v.ds:'')+' ('+v.w.join(', ')+')');
+  if(S.prn.length){L.push('','WHEN-NEEDED MEDICINES');for(const p of S.prn){const ds=doseShort(p.dose);L.push('- '+p.name+(ds?', '+ds:'')+', when needed')}}
+  L.push('');if(e.gp)L.push('GP: '+e.gp);if(e.nok&&!ic.length)L.push('Next of kin: '+e.nok);if(e.notes)L.push('Notes: '+e.notes);
   L.push('','Updated '+fmtD(today())+' from the DayTide app.');return L.join('\n')}
-function showEmergency(on){$('emerg').hidden=!on;$('appMain').hidden=on;if(on){$('emText').textContent=emergencyText();try{window.scrollTo(0,0)}catch(e){}}}
+function conditionsText(){const e=S.emergency,cl=condList(),L=[(e.name?e.name+': ':'')+'medical conditions',''];for(const c of cl)L.push('- '+c);if(e.allergies)L.push('','Allergies and intolerances: '+e.allergies);L.push('','Updated '+fmtD(today())+' from the DayTide app.');return L.join('\n')}
+/* minimal text PDF (A4, Helvetica) built on the phone */
+function makePDF(text,title){const enc=x=>String(x).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/•/g,'-').replace(/[^\x20-\xFF]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  const W=88,lines=[];text.split('\n').forEach((ln,ix)=>{const head=ix===0||/^[A-Z][A-Z \-]{3,}$/.test(ln);let rest=ln,ind=ln.startsWith('- ')?'  ':'';if(!rest){lines.push({t:'',b:false});return}let first=true;while(rest.length){let cut=rest.length<=W?rest.length:rest.lastIndexOf(' ',W);if(cut<=0)cut=W;lines.push({t:(first?'':ind)+rest.slice(0,cut),b:head});rest=rest.slice(cut).replace(/^ /,'');first=false}});
+  const perPage=48,pages=[];for(let i=0;i<lines.length;i+=perPage)pages.push(lines.slice(i,i+perPage));if(!pages.length)pages.push([]);
+  const objs=[];const add=o=>{objs.push(o);return objs.length};
+  const cat=add(''),pgs=add(''),f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids=[];pages.forEach((pl,pi)=>{let c='BT\n';let y=800;pl.forEach((l,li)=>{const big=pi===0&&li===0;c+='/'+(l.b?'F2':'F1')+' '+(big?15:11)+' Tf\n1 0 0 1 50 '+y+' Tm\n('+enc(l.t)+') Tj\n';y-=big?22:15.5});c+='/F1 8 Tf\n1 0 0 1 50 30 Tm\n('+enc(title+'  -  page '+(pi+1)+' of '+pages.length)+') Tj\nET';
+    const cs=add('<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream');kids.push(add('<< /Type /Page /Parent '+pgs+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+f1+' 0 R /F2 '+f2+' 0 R >> >> /Contents '+cs+' 0 R >>'))});
+  objs[cat-1]='<< /Type /Catalog /Pages '+pgs+' 0 R >>';objs[pgs-1]='<< /Type /Pages /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] /Count '+kids.length+' >>';
+  let out='%PDF-1.4\n';const offs=[];objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xr=out.length;
+  out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root '+cat+' 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b}
+function sharePDF(kind){const txt=kind==='cond'?conditionsText():emergencyText(),nm=(kind==='cond'?'Conditions':'Emergency-card')+'-'+today()+'.pdf',ttl=kind==='cond'?'Medical conditions':'Emergency medical information';const msg=$('emMsg');
+  shareFile(makePDF(txt,ttl),nm,'application/pdf',msg,()=>{navigator.clipboard?.writeText(txt).then(()=>{msg.textContent='Sharing files is not available here, so the text was copied instead. Paste it into a message.'},()=>{msg.textContent='Sharing is not available here. Use Copy instead.'})});
+  setTimeout(()=>{if(/^Shared\./.test(msg.textContent))msg.textContent='Shared.'},50)}
+function hearOn(){const e=S.emergency;if(e.hear==='on')return true;if(e.hear==='off')return false;return /hearing aid|cochlear|deaf/i.test([e.devices,e.conditions,(S.conditions||[]).join(' ')].join(' '))}
+function renderEmExtras(){const e=S.emergency;const aids=/cochlear/i.test(e.devices||'')?'I have a cochlear implant.':(/hearing aid/i.test(e.devices||'')?'I wear hearing aids.':'');
+  $('emHear').hidden=!hearOn();$('emHear').innerHTML='<div style="font-size:26px;font-weight:700;line-height:1.2">I am deaf or hard of hearing</div><div style="font-size:19px;margin-top:6px">'+esc(aids)+(aids?' ':'')+'I may not hear you easily. Please face me, speak slowly and clearly, or write it down.</div>';
+  const ic=(e.ice||[]).filter(c=>c.phone);$('emCalls').innerHTML=ic.map(c=>'<a class="callBtn" href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'">Call '+esc(c.name||c.phone)+(c.rel?' ('+esc(c.rel)+')':'')+'</a>').join('')}
+function showEmergency(on){if(on)renderEmExtras();$('emerg').hidden=!on;$('appMain').hidden=on;if(on){$('emText').textContent=emergencyText();try{window.scrollTo(0,0)}catch(e){}}}
 
 /* ---------- reminders (.ics) ---------- */
 function icsText(withDrinks){const t=today().replace(/-/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DayTide//EN','CALSCALE:GREGORIAN'];
@@ -749,6 +792,7 @@ function renderCharts(){const n=Number($('rDays').value)||28,st=rangeKeys(n).map
   $('charts').innerHTML=h}
 function applyTheme(){const t=S.settings.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 function applyText(){const z={normal:1,large:1.15,xl:1.3}[S.settings.textSize||'normal']||1;document.documentElement.style.zoom=z===1?'':String(z)}
+function cardOnlyCheck(){if(/[#?&]card\b/.test(location.hash+location.search)){document.body.classList.add('cardOnly');showEmergency(true);$('onboard').hidden=true;return true}return false}
 function renderAll(){applyTheme();applyText();renderNews();if($('bkLast'))$('bkLast').textContent=bkText();autoWake();painLog(day());moodLog(day());const d=day();d.win={s:eff('eatStart'),e:eff('eatEnd')};tick();renderDoses();renderDrinks();renderWeight();renderStock();renderTrips();renderSetup();$('report').textContent=buildReport();renderCharts();renderMood();renderOnboard();save()}
 
 /* ---------- events ---------- */
@@ -807,6 +851,9 @@ document.addEventListener('click',e=>{
   if(ds.tripview){S.tripSel=ds.tripview;save();renderTrips();return}
   if(ds.tripdel){if(!arm('td'+ds.tripdel,'Tap again',b))return;S.trips=S.trips.filter(x=>x.id!==ds.tripdel);save();renderTrips();renderBanners();return}
   const a=ds.act;if(!a)return;
+  if(a==='goWeigh'){showTab('weight');setTimeout(()=>{const k=$('wKg');if(k&&!k.closest('[hidden]'))k.focus();else if($('wSt'))$('wSt').focus()},100);return}
+  if(a==='emPdf'){sharePDF('card');return}
+  if(a==='emCondPdf'){sharePDF('cond');return}
   if(a==='printReport'){const area=$('printArea');const ch=$('charts').cloneNode(true);ch.querySelectorAll('button,.row,.card').forEach(x=>x.remove());ch.removeAttribute('id');ch.querySelectorAll('p').forEach(x=>{x.textContent=x.textContent.replace(' Tap a dot to see that day.','')});
     area.innerHTML='<h1 style="margin:0 0 4px">DayTide report</h1><p style="margin:0 0 12px">'+esc($('rDays').selectedOptions[0].textContent)+', printed '+esc(fmtDS(today()))+'</p>';area.appendChild(ch);const pre=document.createElement('pre');pre.textContent=buildReport();area.appendChild(pre);
     const p=document.createElement('p');p.textContent='Made with DayTide, a reminder and record tool. Not medical advice.';area.appendChild(p);
@@ -822,9 +869,9 @@ document.addEventListener('click',e=>{
   if(a==='addCond'){const v=$('condIn').value.trim();if(v){S.conditions.push(v);$('condIn').value='';save();renderSetup()}return}
   if(a==='saveLocale'){const s=S.settings,m={breakfast:$('mnB').value==='other'?$('mnBo').value.trim():$('mnB').value,lunch:$('mnL').value==='other'?$('mnLo').value.trim():$('mnL').value,tea:$('mnT').value==='other'?$('mnTo').value.trim():$('mnT').value};if(!m.breakfast||!m.lunch||!m.tea){$('locMsg').textContent='Please type a name for each meal.';return}const lc=Object.values(m).map(x=>x.toLowerCase());if(new Set(lc).size<3){$('locMsg').textContent='Each meal needs a different name.';return}s.meals=m;s.fasting=$('fastOn').checked;s.wUnit=$('wUnit').value;save();renderAll();$('locMsg').textContent='Saved.';return}
   if(a==='emOpen'){showEmergency(true);return}
-  if(a==='emClose'){showEmergency(false);return}
+  if(a==='emClose'){if(document.body.classList.contains('cardOnly'))return;showEmergency(false);return}
   if(a==='emCopy'){const txt=emergencyText();try{navigator.clipboard.writeText(txt).then(()=>$('emMsg').textContent='Copied.',()=>$('emMsg').textContent='Select the text and copy it.')}catch(err){$('emMsg').textContent='Select the text and copy it.'}return}
-  if(a==='saveEm'){for(const k of Object.keys(blank().emergency))S.emergency[k]=$('em_'+k).value.trim();save();$('emSaved').textContent='Saved.';return}
+  if(a==='saveEm'){for(const k of Object.keys(blank().emergency))if($('em_'+k))S.emergency[k]=$('em_'+k).value.trim();S.emergency.ice=[0,1,2].map(i=>({name:$('ice_n'+i).value.trim(),rel:$('ice_r'+i).value.trim(),phone:$('ice_p'+i).value.trim()})).filter(c=>c.name||c.phone);S.emergency.hear=$('em_hear').checked?'on':'off';save();$('emSaved').textContent='Saved.';return}
   if(a==='undoDrink'){d.drinks.pop();save();renderDrinks();return}
   if(a==='saveSizes'){const k=b.dataset.k,v=$('boxSizes').value.split(',').map(x=>parseInt(x)).filter(x=>x>0);stockEntry(k).sizes=v;save();renderStock();return}
   if(a==='dosSet'){const n=(Number($('dosW').value)||0)*7+(Number($('dosD').value)||0);S.dos.days=n;S.dos.asOf=today();save();renderStock();renderBanners();return}
@@ -847,6 +894,8 @@ document.addEventListener('change',e=>{
   if(t.dataset.tick){const i=S.items.find(x=>x.id===t.dataset.tick);if(t.checked&&!d.ticks[t.dataset.tick]){d.ticks[t.dataset.tick]=nowHM();if(i){adjItem(i,-unitsOf(i));setUndo({k:'ticks',ids:[i.id]},i.name+' ticked')}}else if(!t.checked&&d.ticks[t.dataset.tick]){delete d.ticks[t.dataset.tick];if(i)adjItem(i,unitsOf(i))}syncBf(d);save();tick();renderDoses();renderStock();return}
   if(t.dataset.had&&t.value){const g=slots().find(x=>x[0]===t.dataset.had);if(g)for(const i of g[1])if(d.ticks[i.id])d.ticks[i.id]=t.value;if(t.dataset.had==='breakfast')d.bfAt=mins(t.value);if(t.dataset.had==='tea')d.teaAt=mins(t.value);d.win={s:eff('eatStart'),e:eff('eatEnd')};save();tick();renderDoses();return}
   if(t.id==='firstMeal'&&t.value){let sh=mins(t.value)-mins(S.settings.wake);if(sh>720)sh-=1440;if(sh<-720)sh+=1440;d.shift=sh;d.wakeAt=mins(t.value);d.wakeSrc='user';save();renderAll();return}
+  if(t.id==='em_hear'){S.emergency.hear=t.checked?'on':'off';save();return}
+  if(t.id==='weighSel'){const v=t.value;if(v==='auto')delete S.settings.weighDay;else S.settings.weighDay=v==='off'?'off':Number(v);save();renderBanners();return}
   if(t.id==='textSel'){S.settings.textSize=t.value;save();applyText();return}
   if(t.id==='themeSel'){S.settings.theme=t.value;save();applyTheme();renderCharts();return}
   if(t.id==='moodR'||t.id==='painR'){const k=t.id.slice(0,4),v=Math.round(Number(t.value));t.value=v;feelPend(k,v);return}
@@ -877,6 +926,8 @@ renderAll();
 let lastDay=today();
 setInterval(()=>{tick();const k=today();if(k!==lastDay){lastDay=k;renderAll()}},1000);
 }
+
+cardOnlyCheck();window.addEventListener('hashchange',cardOnlyCheck);
 
 </script>
 <div id="undoBar" hidden role="status"><span id="undoMsg"></span><button data-act="undoLast">Undo</button></div>
