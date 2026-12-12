@@ -63,6 +63,21 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
   <pre id="emText"></pre>
   <div class="row"><button class="pri" data-act="emPdf">Share as PDF</button><button data-act="emCondPdf">Share conditions only</button><button data-act="emCopy">Copy</button></div>
   <p id="emMsg" class="mute small" role="status" style="margin:6px 0 0"></p>
+  <details id="phoneEc" class="card" style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;font-size:18px">Your phone's own emergency info</summary>
+    <p class="small" style="margin:10px 0 4px">Most phones can show medical details on the lock screen, without unlocking. On Android it is <b>Emergency information</b>. On iPhone it is <b>Medical ID</b>.</p>
+    <div class="grid2" style="gap:12px;margin-top:8px">
+      <div><h3 style="margin:4px 0">Phone's own</h3><p class="small" style="margin:0"><b>Good:</b></p><ul class="small" style="margin:2px 0 6px;padding-left:20px"><li>Opens from the lock screen, no unlocking.</li><li>Paramedics are trained to look for it.</li><li>Works with no signal and no app.</li></ul><p class="small" style="margin:0"><b>Not so good:</b></p><ul class="small" style="margin:2px 0;padding-left:20px"><li>You must update it by hand after medicine changes.</li><li>Short boxes, less detail.</li><li>No hearing banner or Call buttons.</li></ul></div>
+      <div><h3 style="margin:4px 0">DayTide card</h3><p class="small" style="margin:0"><b>Good:</b></p><ul class="small" style="margin:2px 0 6px;padding-left:20px"><li>Always up to date from your medicine list.</li><li>Full detail, hearing banner, Call buttons.</li><li>Share as a PDF.</li></ul><p class="small" style="margin:0"><b>Not so good:</b></p><ul class="small" style="margin:2px 0;padding-left:20px"><li>Your phone must be unlocked for now. A lock-screen button comes with the full app.</li><li>Someone has to know to open it.</li></ul></div>
+    </div>
+    <p class="small" style="margin:10px 0 4px"><b>Best:</b> use both. The phone's own for the lock screen, DayTide for the full picture.</p>
+    <h3 style="margin:14px 0 4px">How to fill in your phone's own</h3>
+    <ol class="small" id="phoneSteps" style="margin:2px 0 8px;padding-left:20px"></ol>
+    <p class="small" style="margin:6px 0">Tap a button, then paste into the box with the same name.</p>
+    <div class="row"><button data-act="pecCopy" data-k="cond">Copy conditions</button><button data-act="pecCopy" data-k="all">Copy allergies</button><button data-act="pecCopy" data-k="meds">Copy medicines</button><button data-act="pecCopy" data-k="notes">Copy notes</button></div>
+    <p id="pecMsg" class="mute small" role="status" style="margin:6px 0 0"></p>
+    <label style="display:block;margin-top:14px">Which emergency info do you use?<select id="ecMode"><option value="both">Both (best)</option><option value="app">DayTide card only</option><option value="phone">Phone's own only</option></select></label>
+    <p class="mute small" id="ecModeNote" style="margin:4px 0 0"></p>
+  </details>
 </section>
 
 <div class="wrap" id="appMain">
@@ -77,7 +92,7 @@ header h1{font-size:32px}.wm span{color:var(--fast);position:relative;display:in
 .state{font-size:28px;font-weight:700;line-height:1.1}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ring{width:min(240px,70vw)}}
 </style>
-<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.6</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
+<header><div><h1 class="wm" aria-label="DayTide">Day<span>Tide<svg viewBox="0 0 60 8" aria-hidden="true"><path d="M1 4 Q8 0 15 4 T30 4 T45 4 T59 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></h1><span class="mute small" id="dateLine"></span><div class="small" style="margin-top:4px"><span class="alphaTag">Alpha 0.7</span> <a id="fbOpenBtn" href="#">Send feedback</a> · <a href="getting-started.html">Help</a></div></div><button class="emBtn" data-act="emOpen">Emergency card</button></header>
 <section class="card hero" aria-live="polite">
   <div class="ring">
     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--fast)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -286,6 +301,8 @@ body.cardOnly #emClose{display:none}
 
   <h2 style="margin-top:28px">Emergency card details</h2>
   <h3 style="margin:8px 0 4px">Who to call in an emergency</h3>
+  <div class="row" id="icePickRow" hidden style="margin:4px 0 8px"><button data-act="icePick">Pick from contacts</button><span class="mute small">Choose up to 3 people.</span></div>
+  <div id="icePanel" class="card" hidden style="margin:0 0 10px"></div>
   <div style="display:grid;gap:10px">
     <fieldset style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0"><legend class="small"><b>Emergency contact 1</b></legend><div class="grid2"><label>Name<input id="ice_n0" autocomplete="off"></label><label>Relationship<input id="ice_r0" placeholder="e.g. wife, son"></label><label>Phone<input id="ice_p0" type="tel" inputmode="tel"></label></div></fieldset>
     <fieldset style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0"><legend class="small"><b>Emergency contact 2</b> (optional)</legend><div class="grid2"><label>Name<input id="ice_n1" autocomplete="off"></label><label>Relationship<input id="ice_r1" placeholder="e.g. wife, son"></label><label>Phone<input id="ice_p1" type="tel" inputmode="tel"></label></div></fieldset>
@@ -348,7 +365,7 @@ const skey=n=>String(n||'').trim().toLowerCase();
 const fmtWD=n=>{if(n<=0)return 'none left';const w=Math.floor(n/7),r=n%7;return (w?pl(w,'week'):'')+(w&&r?', ':'')+(r?pl(r,'day'):'')};
 const unitsOf=i=>{if(i.units!=null&&i.units!=='')return Number(i.units)||0;const m=String(i.dose||'').match(/\d+(\.\d+)?/);return m?Number(m[0]):1};
 const SEED=null;
-const FB_EMAIL="",APP_VER="Alpha 0.6";
+const FB_EMAIL="",APP_VER="Alpha 0.7";
 function feedbackLink(){const b='Version: '+APP_VER+'\nPhone and browser: '+navigator.userAgent+'\n\nWhat happened:\n\n\nWhat I expected:\n\n\nAnything else:\n';return 'mailto:'+FB_EMAIL+'?subject='+encodeURIComponent('DayTide '+APP_VER+' feedback')+'&body='+encodeURIComponent(b)}
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 const FORM={"url": "https://docs.google.com/forms/d/e/1FAIpQLSdse8UzYUZqjsLLuoIcdPKz311eExKrrOccAhCbbmAr0KeSfg/formResponse", "what": "entry.1670362115", "expect": "entry.510682120", "ease": "entry.1860133519", "contact": "entry.1707411432", "version": "entry.1823364455", "device": "entry.1675240127"};
@@ -485,8 +502,8 @@ function unusedList(){const ks=Object.keys(S.days).sort();if(!ks.length)return [
 function upcomingTrip(){const t=today();return S.trips.filter(x=>x.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0]||null}
 
 /* ---------- banners on Today ---------- */
-const APP_BUILD='0.6';
-const NEWS=['Emergency card: add up to 3 people to call, each with a Call button. Set up, Emergency card details.','Hearing banner: a bold notice at the top of the card on your phone, telling paramedics you are deaf or hard of hearing. It is left out of shared copies.','Card-only link: open DayTide with #card at the end of the address to show just the emergency card.','Also in 0.5: Share as PDF, conditions one per line, and the weekly weigh-in reminder.'];
+const APP_BUILD='0.7';
+const NEWS=['Pick from contacts: choose up to 3 emergency contacts from your phone, then pick which number for each. Android only.','Your phone\'s own emergency info: a guide on the emergency card comparing it with the DayTide card, with copy buttons for Android Emergency information and iPhone Medical ID.','Reminder to update your phone\'s emergency info when your medicines change.'];
 function renderNews(){const el=$('newsBox');if(!el)return;if(!S.settings.onboarded){S.settings.seenBuild=APP_BUILD;el.innerHTML='';return}
   if(S.settings.seenBuild===APP_BUILD){el.innerHTML='';return}
   el.innerHTML='<div class="card" role="status" style="border-color:var(--fast)"><b>What\'s new in DayTide</b><ul style="margin:6px 0 0;padding-left:20px">'+NEWS.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="row" style="margin-top:8px"><button class="pri" data-act="newsOk">Got it</button></div></div>'}
@@ -505,6 +522,7 @@ function renderBanners(){const out=[],t=today();
   if(ex.length)out.push('<div class="warnbox"><b>Check expiry:</b> '+ex.map(([n,e])=>esc(n)+' ('+esc(expTxt(e))+')').join(', ')+'</div>');
   const r=dosRem();if(S.dos.on){if(r==null&&S.items.some(isDos))out.push('<div class="warnbox">Set how many dosette weeks you have in <b>Stock</b>, so the app can count down and remind you.</div>');
     else if(r!=null&&r<=7){const isDay=new Date().getDay()===Number(S.dos.collectDay);out.push('<div class="'+(isDay||r<=2?'redbox':'warnbox')+'">'+(isDay?'<b>Dosette collection day today.</b> ':'')+'Dosette boxes: '+esc(fmtWD(r))+' left. Collection day: '+WD[S.dos.collectDay]+'.</div>')}}
+  if(S.settings.onboarded&&pecDue())out.push('<div class="warnbox"><b>Update your phone\'s emergency info.</b> <span class="small">'+(S.emergency.pecSig?'Your medicines or conditions have changed since you last copied them.':'You chose to use your phone\'s own emergency info.')+'</span><div class="row" style="margin-top:6px"><button class="pri" data-act="goPec">Show me</button></div></div>');
   const tr=upcomingTrip();if(tr){const n=diffDays(t,tr.from);if(n>=0&&n<=28)out.push('<div class="warnbox"><b>Trip in '+pl(n,'day')+'</b>'+(tr.where?' to '+esc(tr.where):'')+'. See <b>Trips</b> for your packing and checklist.</div>')}
   const un=unusedList();if(un.length){const u=un[0];out.push('<div class="warnbox">You haven\'t recorded <b>'+esc(u.o.name)+'</b> for 2 months. Do you still need it on your list? You could mention it at your next review.<div class="row"><button data-keep="'+u.kind+':'+esc(u.o.id)+'">Keep it</button><button data-unlist="'+u.kind+':'+esc(u.o.id)+'">Remove from list</button></div></div>')}
   if(day().away)out.push('<div class="warnbox"><b>Medicines given elsewhere today</b> (hospital or away). Today won\'t count down your dosette or show as missed.</div>');
@@ -658,7 +676,7 @@ function renderSetup(){
   $('itemEd').innerHTML=S.items.length?slots().map(([k,arr,t])=>arr.map(i=>'<div class="line"><span><b>'+esc(whenTxt(i))+'</b> '+esc(i.name)+(i.dose?' <span class="mute">· '+esc(i.dose)+'</span>':'')+(i.dosette?' <span class="tag">Dosette</span>':'')+(i.cd?' <span class="tag">Controlled</span>':'')+'</span><span><button class="chip" data-edi="'+esc(i.id)+'">Edit</button> <button class="chip" data-deli="'+esc(i.id)+'">Remove</button></span></div>').join('')).join(''):'<div class="empty">Nothing added yet.</div>';
   $('prnEd').innerHTML=S.prn.length?S.prn.map(p=>'<div class="line"><span><b>'+esc(p.name)+'</b> <span class="mute">limit '+(p.max||'none')+(p.flare>0?', flare '+p.flare:'')+(p.gap?', '+p.gap+' h apart':'')+'</span></span><span><button class="chip" data-edp="'+esc(p.id)+'">Edit</button> <button class="chip" data-delp="'+esc(p.id)+'">Remove</button></span></div>').join(''):'<div class="empty">Nothing added yet.</div>';
   $('logList').innerHTML=S.log.length?S.log.slice(0,20).map(x=>'<div class="line"><span class="small"><b>'+esc(fmtD(x.at))+'</b> '+esc(x.text)+'</span></div>').join(''):'<div class="mute small">No changes recorded yet. Changes are added here when you add, edit or remove a medicine.</div>';
-  const e=S.emergency;for(const k of Object.keys(blank().emergency))if(k!=='conditions'&&$('em_'+k))$('em_'+k).value=e[k]||'';const ic=e.ice||[];for(let i=0;i<3;i++){const c=ic[i]||{};$('ice_n'+i).value=c.name||'';$('ice_r'+i).value=c.rel||'';$('ice_p'+i).value=c.phone||''}$('em_hear').checked=hearOn();
+  const e=S.emergency;for(const k of Object.keys(blank().emergency))if(k!=='conditions'&&$('em_'+k))$('em_'+k).value=e[k]||'';const ic=e.ice||[];for(let i=0;i<3;i++){const c=ic[i]||{};$('ice_n'+i).value=c.name||'';$('ice_r'+i).value=c.rel||'';$('ice_p'+i).value=c.phone||''}$('em_hear').checked=hearOn();$('icePickRow').hidden=!canPick();
   $('sCountry').innerHTML=Object.entries(COUNTRIES).map(([c,v])=>'<option value="'+c+'"'+(S.settings.country===c?' selected':'')+'>'+esc(v.n)+'</option>').join('');
   $('sLang').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'"'+(S.settings.lang===c?' selected':'')+'>'+n+'</option>').join('');
   const mset=(id,k,opts)=>{const v=mealN(k),std=opts.includes(v);$(id).innerHTML=opts.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'<option value="other"'+(std?'':' selected')+'>Other</option>';$(id+'o').hidden=std;$(id+'o').value=std?'':v};
@@ -695,11 +713,36 @@ function makePDF(text,title){const enc=x=>String(x).replace(/[‘’]/g,"'").rep
 function sharePDF(kind){const txt=kind==='cond'?conditionsText():emergencyText(),nm=(kind==='cond'?'Conditions':'Emergency-card')+'-'+today()+'.pdf',ttl=kind==='cond'?'Medical conditions':'Emergency medical information';const msg=$('emMsg');
   shareFile(makePDF(txt,ttl),nm,'application/pdf',msg,()=>{navigator.clipboard?.writeText(txt).then(()=>{msg.textContent='Sharing files is not available here, so the text was copied instead. Paste it into a message.'},()=>{msg.textContent='Sharing is not available here. Use Copy instead.'})});
   setTimeout(()=>{if(/^Shared\./.test(msg.textContent))msg.textContent='Shared.'},50)}
+function canPick(){return 'contacts' in navigator&&'ContactsManager' in window}
+let icePicked=[];
+async function icePick(){let r;try{r=await navigator.contacts.select(['name','tel'],{multiple:true})}catch(err){return}if(!r||!r.length)return;
+  const more=r.length>3;icePicked=r.slice(0,3).map(c=>({name:(c.name&&c.name[0])||'',tels:[...new Set((c.tel||[]).map(x=>x.trim()).filter(Boolean))]}));
+  const empty=[0,1,2].filter(i=>!$('ice_n'+i).value.trim()&&!$('ice_p'+i).value.trim());let ei=0;
+  const h=['<b>Check your choices</b>'+(more?'<p class="small warn" style="margin:4px 0">You picked more than 3, so only the first 3 are used.</p>':'')];
+  icePicked.forEach((c,j)=>{const slot=ei<empty.length?empty[ei++]:j;h.push('<fieldset style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0"><legend><b>'+esc(c.name||'No name')+'</b></legend>'+
+    (c.tels.length?(c.tels.length>1?'<p class="small" style="margin:0 0 4px">Which number?</p>':'')+c.tels.map((t,k)=>'<label class="row cbl" style="margin:2px 0"><input type="radio" name="icet'+j+'" value="'+k+'"'+(k?'':' checked')+'> '+esc(t)+'</label>').join(''):'<p class="small warn" style="margin:0">No phone number saved for this person.</p>')+
+    '<div class="grid2" style="margin-top:6px"><label>Relationship<input id="icer'+j+'" placeholder="e.g. wife, son"></label><label>Put in<select id="ices'+j+'">'+[0,1,2].map(i=>'<option value="'+i+'"'+(i===slot?' selected':'')+'>Contact '+(i+1)+(empty.includes(i)?' (empty)':' (replace '+esc($('ice_n'+i).value.trim()||'number')+')')+'</option>').join('')+'</select></label></div></fieldset>')});
+  h.push('<div class="row"><button class="pri" data-act="iceAdd">Add these</button><button data-act="iceCancel">Cancel</button></div>');
+  const p=$('icePanel');p.innerHTML=h.join('');p.hidden=false;p.scrollIntoView({block:'start'})}
+function iceAdd(){const used={};for(let j=0;j<icePicked.length;j++){const sl=Number($('ices'+j).value);if(used[sl]){$('icePanel').insertAdjacentHTML('beforeend','<p class="small warn" role="alert">Two people are set to the same contact slot. Change one.</p>');return}used[sl]=1}
+  icePicked.forEach((c,j)=>{const sl=Number($('ices'+j).value),r=document.querySelector('input[name="icet'+j+'"]:checked'),tel=r?c.tels[Number(r.value)]:'';$('ice_n'+sl).value=c.name;$('ice_p'+sl).value=tel||'';$('ice_r'+sl).value=$('icer'+j).value.trim()});
+  $('icePanel').hidden=true;$('icePanel').innerHTML='';$('emSaved').textContent='Added. Tap Save to keep them.'}
+function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function pecText(k){const e=S.emergency;
+  if(k==='cond')return condList().join('\n');
+  if(k==='all')return e.allergies||'None known';
+  if(k==='meds'){const L=[],seen={};for(const i of S.items){const ds=doseShort(i.dose),kk=skey(i.name)+'|'+ds;if(!seen[kk]){seen[kk]=1;L.push(i.name+(ds?' '+ds:''))}}for(const p of S.prn){const ds=doseShort(p.dose);L.push(p.name+(ds?' '+ds:'')+' when needed')}return L.join('\n')}
+  const N=[];if(hearOn())N.push('Deaf or hard of hearing. Please face me, speak slowly, or write it down.');if(e.devices)N.push('Devices and aids: '+e.devices);if(e.gp)N.push('GP: '+e.gp);if(e.notes)N.push(e.notes);N.push('Full details in the DayTide app.');return N.join('\n')}
+function pecSig(){return ['cond','all','meds','notes'].map(pecText).join('|')}
+function renderPhoneEc(){const ios=isIOS();const st=ios?['Open the <b>Health</b> app, tap your picture, then <b>Medical ID</b>, then <b>Edit</b>.','Turn on <b>Show When Locked</b>.','Paste into <b>Medical Conditions</b>, <b>Allergies &amp; Reactions</b>, <b>Medications</b> and <b>Medical Notes</b>.','Add your emergency contacts there too. Tap <b>Done</b>.']:['Open <b>Settings</b>, then <b>Safety &amp; emergency</b> (on some phones <b>About phone</b>), then <b>Medical information</b> or <b>Emergency information</b>.','Paste into <b>Medical notes</b>, <b>Allergies</b> and <b>Medications</b>. Put conditions at the top of Medical notes.','Add your emergency contacts there too.','Check it shows on the lock screen: lock the phone, tap <b>Emergency</b>, then <b>Emergency information</b>.'];
+  $('phoneSteps').innerHTML=st.map(x=>'<li>'+x+'</li>').join('');const m=S.emergency.ecMode||'both';$('ecMode').value=m;
+  $('ecModeNote').textContent=m==='phone'?'DayTide will remind you to update your phone after medicine changes. The DayTide card still works if you need it.':m==='app'?'No reminders about the phone\'s own info.':'DayTide will remind you to update your phone after medicine changes, once you have copied it over.'}
+function pecDue(){const e=S.emergency,m=e.ecMode||'both';if(m==='app')return false;if(m==='both'&&!e.pecSig)return false;return e.pecSig!==pecSig()}
 function hearOn(){const e=S.emergency;if(e.hear==='on')return true;if(e.hear==='off')return false;return /hearing aid|cochlear|deaf/i.test([e.devices,e.conditions,(S.conditions||[]).join(' ')].join(' '))}
 function renderEmExtras(){const e=S.emergency;const aids=/cochlear/i.test(e.devices||'')?'I have a cochlear implant.':(/hearing aid/i.test(e.devices||'')?'I wear hearing aids.':'');
   $('emHear').hidden=!hearOn();$('emHear').innerHTML='<div style="font-size:26px;font-weight:700;line-height:1.2">I am deaf or hard of hearing</div><div style="font-size:19px;margin-top:6px">'+esc(aids)+(aids?' ':'')+'I may not hear you easily. Please face me, speak slowly and clearly, or write it down.</div>';
   const ic=(e.ice||[]).filter(c=>c.phone);$('emCalls').innerHTML=ic.map(c=>'<a class="callBtn" href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'">Call '+esc(c.name||c.phone)+(c.rel?' ('+esc(c.rel)+')':'')+'</a>').join('')}
-function showEmergency(on){if(on)renderEmExtras();$('emerg').hidden=!on;$('appMain').hidden=on;if(on){$('emText').textContent=emergencyText();try{window.scrollTo(0,0)}catch(e){}}}
+function showEmergency(on){if(on){renderEmExtras();renderPhoneEc()}$('emerg').hidden=!on;$('appMain').hidden=on;if(on){$('emText').textContent=emergencyText();try{window.scrollTo(0,0)}catch(e){}}}
 
 /* ---------- reminders (.ics) ---------- */
 function icsText(withDrinks){const t=today().replace(/-/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DayTide//EN','CALSCALE:GREGORIAN'];
@@ -853,6 +896,12 @@ document.addEventListener('click',e=>{
   const a=ds.act;if(!a)return;
   if(a==='goWeigh'){showTab('weight');setTimeout(()=>{const k=$('wKg');if(k&&!k.closest('[hidden]'))k.focus();else if($('wSt'))$('wSt').focus()},100);return}
   if(a==='emPdf'){sharePDF('card');return}
+  if(a==='goPec'){showEmergency(true);const d=$('phoneEc');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),60);return}
+  if(a==='pecCopy'){const k=ds.k,txt=pecText(k),nm={cond:'Conditions',all:'Allergies',meds:'Medicines',notes:'Notes'}[k];const done=()=>{const d=S.emergency.pecDone||{};d[k]=1;S.emergency.pecDone=d;if(d.cond&&d.all&&d.meds&&d.notes){S.emergency.pecSig=pecSig();S.emergency.pecDone={}}save();renderBanners();$('pecMsg').textContent=nm+' copied. Now paste it into your phone.'};
+    try{navigator.clipboard.writeText(txt).then(done,()=>{$('pecMsg').textContent='Copy is blocked here. Text: '+txt})}catch(err){$('pecMsg').textContent='Copy is blocked here. Text: '+txt}return}
+  if(a==='icePick'){icePick();return}
+  if(a==='iceAdd'){iceAdd();return}
+  if(a==='iceCancel'){$('icePanel').hidden=true;$('icePanel').innerHTML='';return}
   if(a==='emCondPdf'){sharePDF('cond');return}
   if(a==='printReport'){const area=$('printArea');const ch=$('charts').cloneNode(true);ch.querySelectorAll('button,.row,.card').forEach(x=>x.remove());ch.removeAttribute('id');ch.querySelectorAll('p').forEach(x=>{x.textContent=x.textContent.replace(' Tap a dot to see that day.','')});
     area.innerHTML='<h1 style="margin:0 0 4px">DayTide report</h1><p style="margin:0 0 12px">'+esc($('rDays').selectedOptions[0].textContent)+', printed '+esc(fmtDS(today()))+'</p>';area.appendChild(ch);const pre=document.createElement('pre');pre.textContent=buildReport();area.appendChild(pre);
@@ -894,6 +943,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.tick){const i=S.items.find(x=>x.id===t.dataset.tick);if(t.checked&&!d.ticks[t.dataset.tick]){d.ticks[t.dataset.tick]=nowHM();if(i){adjItem(i,-unitsOf(i));setUndo({k:'ticks',ids:[i.id]},i.name+' ticked')}}else if(!t.checked&&d.ticks[t.dataset.tick]){delete d.ticks[t.dataset.tick];if(i)adjItem(i,unitsOf(i))}syncBf(d);save();tick();renderDoses();renderStock();return}
   if(t.dataset.had&&t.value){const g=slots().find(x=>x[0]===t.dataset.had);if(g)for(const i of g[1])if(d.ticks[i.id])d.ticks[i.id]=t.value;if(t.dataset.had==='breakfast')d.bfAt=mins(t.value);if(t.dataset.had==='tea')d.teaAt=mins(t.value);d.win={s:eff('eatStart'),e:eff('eatEnd')};save();tick();renderDoses();return}
   if(t.id==='firstMeal'&&t.value){let sh=mins(t.value)-mins(S.settings.wake);if(sh>720)sh-=1440;if(sh<-720)sh+=1440;d.shift=sh;d.wakeAt=mins(t.value);d.wakeSrc='user';save();renderAll();return}
+  if(t.id==='ecMode'){S.emergency.ecMode=t.value;save();renderPhoneEc();renderBanners();return}
   if(t.id==='em_hear'){S.emergency.hear=t.checked?'on':'off';save();return}
   if(t.id==='weighSel'){const v=t.value;if(v==='auto')delete S.settings.weighDay;else S.settings.weighDay=v==='off'?'off':Number(v);save();renderBanners();return}
   if(t.id==='textSel'){S.settings.textSize=t.value;save();applyText();return}
